@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻工产品测试报告自动生成工作台 · SGS Report Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e86a17'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Consolas,monospace' font-weight='700' font-size='11' fill='%23ffffff'%3ESGS%3C/text%3E%3C/svg%3E" />
+  <script src="/static/vendor/tailwindcss.js"></script>
+  <script src="/static/vendor/vue.global.prod.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" v-cloak class="app-shell">
+    <!-- Left Collapsible History Rail -->
+    <aside class="history-rail" :class="{ collapsed: !sidebarOpen }">
+      <div class="rail-header">
+        <div class="brand-mark">
+          <div class="brand-square">SGS</div>
+          <div class="brand-title">测试报告工作台</div>
+        </div>
+        <button class="btn btn-ghost btn-xs-icon" @click="sidebarOpen = false" title="收起历史记录栏" aria-label="收起历史记录栏">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m15 9-3 3 3 3"/></svg>
+        </button>
+      </div>
+
+      <div class="rail-controls">
+        <button class="btn btn-primary w-full" @click="createNewReport">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>新建测试报告</span>
+        </button>
+        <div class="relative">
+          <input
+            v-model="historySearch"
+            type="text"
+            class="field-input"
+            style="padding-left: 30px; height: 32px;"
+            placeholder="搜索报告号或样品型号"
+            @input="debouncedFetchHistory"
+          />
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:9px;top:9px;color:var(--text-muted);pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+      </div>
+
+      <div class="px-3 pb-1 flex items-center justify-between text-xs" style="color: var(--text-muted);">
+        <span>历史记录与草稿</span>
+        <span class="mono">{{ historyList.length }}</span>
+      </div>
+
+      <div class="rail-list">
+        <div v-if="historyList.length === 0" class="py-8 text-center text-xs" style="color: var(--text-muted);">
+          暂无历史记录
+        </div>
+
+        <div
+          v-for="item in historyList"
+          :key="item.id"
+          class="history-item"
+          :class="{ active: currentReport && currentReport.id === item.id }"
+          @click="loadReport(item.id)"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="status-dot" :class="item.status === 'exported' ? 'exported' : 'draft'" :title="item.status === 'exported' ? '已导出' : '草稿'"></span>
+              <span class="mono text-xs font-medium truncate" style="color: var(--text-primary);">
+                {{ item.report_no || item.sample_model || '未命名草稿' }}
+              </span>
+            </div>
+            <div class="history-actions" @click.stop>
+              <button class="btn btn-ghost btn-xs-icon" @click="duplicateReport(item.id)" title="复制此单配置新建">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-xs-icon" @click="deleteReport(item.id)" title="删除记录">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-xs" style="color: var(--text-muted); padding-left: 15px;">
+            <span class="truncate">{{ item.sample_model || '未填型号' }}</span>
+            <span class="mono" style="font-size: 11px;">{{ formatShortTime(item.updated_at) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t text-xs flex items-center justify-between" style="border-color: var(--border-hairline); color: var(--text-muted);">
+        <span>Schema 驱动架构</span>
+        <span class="mono">v1.0 · :8002</span>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <div class="main-stage">
+      <!-- Top Instrument Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            v-if="!sidebarOpen"
+            class="btn btn-ghost btn-icon"
+            @click="sidebarOpen = true"
+            title="展开历史记录栏"
+            aria-label="展开历史记录栏"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>
+          </button>
+
+          <!-- Standard Selector -->
+          <div class="flex items-center gap-2">
+            <select v-model="selectedStandardId" class="field-select mono" style="width: 196px; font-weight: 500;" aria-label="测试标准">
+              <option v-for="std in standards" :key="std.schema_id" :value="std.schema_id">
+                {{ std.name }}
+              </option>
+            </select>
+          </div>
+
+          <div style="width: 1px; height: 20px; background: var(--border-hairline);"></div>
+
+          <!-- Report No. / Model / Section No. -->
+          <div class="flex items-center gap-2">
+            <input
+              v-model="reportNo"
+              type="text"
+              class="field-input mono"
+              style="width: 196px;"
+              placeholder="报告号 (如 CZHL261001774101BC)"
+              @input="scheduleAutosave"
+            />
+            <input
+              v-model="sampleModel"
+              type="text"
+              class="field-input"
+              style="width: 156px;"
+              placeholder="样品型号 / SKU"
+              @input="scheduleAutosave"
+            />
+            <div class="flex items-center gap-1.5" title="报告大项序号">
+              <span class="text-xs whitespace-nowrap" style="color: var(--text-muted);">序号</span>
+              <input
+                v-model="sectionNo"
+                type="text"
+                class="field-input mono text-center"
+                style="width: 44px; padding: 0 4px;"
+                @input="onSampleOrMetaChanged(false)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="text-xs mono hidden xl:flex items-center gap-1.5" style="color: var(--text-muted);">
+            <span v-if="saveState === 'saving'">保存中...</span>
+            <span v-else-if="saveState === 'saved'">已保存 {{ lastSavedAt }}</span>
+            <span v-else>就绪</span>
+          </div>
+
+          <a href="/launch" class="btn btn-ghost btn-sm" title="浏览启动导览页">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            <span>导览页</span>
+          </a>
+
+          <button class="btn btn-icon" @click="toggleTheme" :title="theme === 'dark' ? '切换至浅色实验室主题' : '切换至暗黑控制台主题'" aria-label="切换明暗主题">
+            <svg v-if="theme === 'dark'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <button class="btn btn-primary" :disabled="exporting || !currentReport" @click="exportDocx">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>{{ exporting ? '正在导出...' : '导出 Word (.docx)' }}</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Content -->
+      <main class="workspace-scroll" v-if="schema && sample">
+        <div class="workspace-inner">
+          <!-- STAGE 1: Sample Config Form + Live Word Preview -->
+          <section class="sample-grid">
+            <!-- Left: Datasheet Page 1 Sample Config Form -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div class="panel-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                  <span>样品配置录入（Datasheet 第 1 页）</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button class="btn btn-sm" @click="applyAllLinkage(true)" title="根据当前样品配置重新预填所有条款">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    <span>一键应用智能预填</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="panel-body">
+                <!-- Row 1: Saddle Height + Bike Type + Speed -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="field-label">Maximum saddle height (mm)</label>
+                    <div class="relative">
+                      <input
+                        v-model="sample.max_saddle_height"
+                        type="text"
+                        inputmode="decimal"
+                        class="field-input mono"
+                        style="padding-right: 40px;"
+                        placeholder="如 1370"
+                        @input="onSampleOrMetaChanged(true)"
+                      />
+                      <span class="mono text-xs" style="position:absolute;right:10px;top:8px;color:var(--text-muted);">mm</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="field-label">车型分类（1512.2 判定）</label>
+                    <div class="seg-group w-full">
+                      <button
+                        type="button"
+                        class="seg-btn flex-1"
+                        :class="{ active: sample.bike_type === 'adult' }"
+                        title="Adult Bicycle (最大鞍座高度 > 635 mm)"
+                        @click="setField('bike_type', 'adult')"
+                      >成人车</button>
+                      <button
+                        type="button"
+                        class="seg-btn flex-1"
+                        :class="{ active: sample.bike_type === 'sidewalk' }"
+                        title="Sidewalk Bicycle (最大鞍座高度 ≤ 635 mm)"
+                        @click="setField('bike_type', 'sidewalk')"
+                      >童车</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="field-label">Speed (速别)</label>
+                    <div class="flex items-center gap-2">
+                      <div class="seg-group">
+                        <button
+                          type="button"
+                          class="seg-btn"
+                          :class="{ active: sample.speed_mode === 'multi' }"
+                          @click="setField('speed_mode', 'multi')"
+                        >多速</button>
+                        <button
+                          type="button"
+                          class="seg-btn"
+                          :class="{ active: sample.speed_mode === 'single' }"
+                          @click="setField('speed_mode', 'single')"
+                        >单速</button>
+                      </div>
+                      <input
+                        v-if="sample.speed_mode === 'multi'"
+                        v-model="sample.speed_count"
+                        type="text"
+                        class="field-input mono"
+                        style="width: 72px;"
+                        placeholder="7"
+                        @input="onSampleOrMetaChanged(true)"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sidewalk Height Auto-Suggestion Banner -->
+                <div v-if="suggestedBikeType && suggestedBikeType !== sample.bike_type" class="hint-banner">
+                  <span>
+                    当前最大鞍座高度为 <strong class="mono">{{ sample.max_saddle_height }} mm</strong>，按 16 CFR 1512.2 属于
+                    <strong>{{ suggestedBikeType === 'sidewalk' ? '童车 (Sidewalk, ≤635 mm)' : '成人车 (Adult, >635 mm)' }}</strong>。
+                  </span>
+                  <button class="btn btn-sm btn-primary" @click="setField('bike_type', suggestedBikeType)">
+                    一键切换并联动条款
+                  </button>
+                </div>
+
+                <!-- Sidewalk sub-option (< 560mm) -->
+                <div v-if="sample.bike_type === 'sidewalk'" class="mt-3">
+                  <div
+                    class="check-chip"
+                    :class="{ checked: sample.min_saddle_height_under_560 }"
+                    @click="toggleBool('min_saddle_height_under_560')"
+                  >
+                    <span class="box-tick">
+                      <svg v-if="sample.min_saddle_height_under_560" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span>最低鞍座高度 &lt; 560 mm (22 in)（联动 5.e.2 为 NA、5.e.3 适用）</span>
+                  </div>
+                </div>
+
+                <!-- Row 2: Wheels + Fork + Frame -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-4">
+                  <div class="md:col-span-6">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="field-label" style="margin-bottom:0;">Wheels (轮径规格)</label>
+                      <button
+                        type="button"
+                        class="text-xs cursor-pointer"
+                        style="color: var(--accent); background: none; border: none; padding: 0;"
+                        @click="toggleWheelsMode"
+                      >
+                        {{ sample.wheels_same ? '切换为前后轮分别填写' : '切换为前后同规格' }}
+                      </button>
+                    </div>
+                    <div v-if="sample.wheels_same">
+                      <input
+                        v-model="sample.wheel_size"
+                        type="text"
+                        class="field-input mono"
+                        placeholder='如 27.5"x2.125"'
+                        @input="onSampleOrMetaChanged(false)"
+                      />
+                    </div>
+                    <div v-else class="grid grid-cols-2 gap-2">
+                      <input
+                        v-model="sample.wheel_front"
+                        type="text"
+                        class="field-input mono"
+                        placeholder='前轮如 26"x2.125"'
+                        @input="onSampleOrMetaChanged(false)"
+                      />
+                      <input
+                        v-model="sample.wheel_rear"
+                        type="text"
+                        class="field-input mono"
+                        placeholder='后轮如 24"x2.125"'
+                        @input="onSampleOrMetaChanged(false)"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <label class="field-label">Fork (前叉)</label>
+                    <div class="seg-group w-full">
+                      <button
+                        v-for="opt in schema.options.fork_frame"
+                        :key="opt"
+                        type="button"
+                        class="seg-btn flex-1"
+                        :class="{ active: sample.fork === opt }"
+                        @click="setField('fork', opt, false)"
+                      >{{ opt }}</button>
+                    </div>
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <label class="field-label">Frame (车架)</label>
+                    <div class="seg-group w-full">
+                      <button
+                        v-for="opt in schema.options.fork_frame"
+                        :key="opt"
+                        type="button"
+                        class="seg-btn flex-1"
+                        :class="{ active: sample.frame === opt }"
+                        @click="setField('frame', opt, false)"
+                      >{{ opt }}</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Section: Brakes -->
+                <div class="form-section-divider">
+                  <div class="section-subhead">
+                    <span>Brakes (刹车系统配置)</span>
+                    <span class="text-xs font-normal" style="color: var(--text-muted);">若无前刹，报告仅输出后刹，不写无前刹</span>
+                  </div>
+
+                  <div class="space-y-3">
+                    <div>
+                      <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-medium" style="color: var(--text-secondary);">前刹 (Front)</span>
+                        <button
+                          v-if="sample.front_brakes.length > 0"
+                          type="button"
+                          class="text-xs cursor-pointer"
+                          style="color: var(--text-muted); background:none; border:none; padding:0;"
+                          @click="clearBrakes('front_brakes')"
+                        >清空前刹 (无前刹)</button>
+                        <span v-else class="text-xs" style="color: var(--accent);">当前：无前刹</span>
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        <div
+                          v-for="b in schema.options.brake_types"
+                          :key="'f-' + b.value"
+                          class="check-chip"
+                          :class="{ checked: sample.front_brakes.includes(b.value) }"
+                          @click="toggleBrake('front_brakes', b.value)"
+                        >
+                          <span class="box-tick">
+                            <svg v-if="sample.front_brakes.includes(b.value)" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span>{{ b.label }}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-medium" style="color: var(--text-secondary);">后刹 (Rear)</span>
+                        <button
+                          v-if="sample.rear_brakes.length > 0"
+                          type="button"
+                          class="text-xs cursor-pointer"
+                          style="color: var(--text-muted); background:none; border:none; padding:0;"
+                          @click="clearBrakes('rear_brakes')"
+                        >清空后刹</button>
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        <div
+                          v-for="b in schema.options.brake_types"
+                          :key="'r-' + b.value"
+                          class="check-chip"
+                          :class="{ checked: sample.rear_brakes.includes(b.value) }"
+                          @click="toggleBrake('rear_brakes', b.value)"
+                        >
+                          <span class="box-tick">
+                            <svg v-if="sample.rear_brakes.includes(b.value)" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span>{{ b.label }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Section: Key Linkage Switches + Artwork Note -->
+                <div class="form-section-divider">
+                  <div class="section-subhead">
+                    <span>结构细节与条款联动开关</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs" style="color: var(--text-secondary);">把立类型</span>
+                      <div class="seg-group">
+                        <button
+                          v-for="st in schema.options.stem_types"
+                          :key="st.value"
+                          type="button"
+                          class="seg-btn"
+                          :class="{ active: sample.stem_type === st.value }"
+                          @click="setField('stem_type', st.value)"
+                        >{{ st.label }}</button>
+                      </div>
+                    </div>
+
+                    <div
+                      class="check-chip"
+                      :class="{ checked: sample.has_hand_lever_extensions }"
+                      @click="toggleBool('has_hand_lever_extensions')"
+                    >
+                      <span class="box-tick">
+                        <svg v-if="sample.has_hand_lever_extensions" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </span>
+                      <span>配副刹把 (5.b.9)</span>
+                    </div>
+
+                    <div
+                      class="check-chip"
+                      :class="{ checked: sample.has_toe_clips }"
+                      @click="toggleBool('has_toe_clips')"
+                    >
+                      <span class="box-tick">
+                        <svg v-if="sample.has_toe_clips" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </span>
+                      <span>配脚踏绑带 Toe clips (7.b)</span>
+                    </div>
+                  </div>
+
+                  <!-- Split Artwork Checkboxes (Instructions / Labels / Package) -->
+                  <div class="artwork-group">
+                    <div>
+                      <div class="text-xs font-medium" style="color: var(--text-primary);">仅提供图稿 Artwork（按勾选动态拼成表底一句 Note）</div>
+                      <div class="text-xs mt-0.5" style="color: var(--text-muted);">未勾选时自动省略；勾选多项合并为 Only artwork of ... was provided.</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <div
+                        class="check-chip"
+                        :class="{ checked: sample.artwork && sample.artwork.instructions }"
+                        @click="toggleArtwork('instructions')"
+                      >
+                        <span class="box-tick">
+                          <svg v-if="sample.artwork && sample.artwork.instructions" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <span>说明书 (instructions)</span>
+                      </div>
+                      <div
+                        class="check-chip"
+                        :class="{ checked: sample.artwork && sample.artwork.labels }"
+                        @click="toggleArtwork('labels')"
+                      >
+                        <span class="box-tick">
+                          <svg v-if="sample.artwork && sample.artwork.labels" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <span>标签 (labels)</span>
+                      </div>
+                      <div
+                        class="check-chip"
+                        :class="{ checked: sample.artwork && sample.artwork.package }"
+                        @click="toggleArtwork('package')"
+                      >
+                        <span class="box-tick">
+                          <svg v-if="sample.artwork && sample.artwork.package" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <span>包装 (package)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Section: Reflectors & Test Reports -->
+                <div class="form-section-divider">
+                  <div class="section-subhead">
+                    <span>Reflectors (反光片配置与测试报告)</span>
+                    <div class="seg-group">
+                      <button
+                        v-for="rt in schema.options.side_reflector_types"
+                        :key="rt.value"
+                        type="button"
+                        class="seg-btn"
+                        :class="{ active: sample.side_reflector_type === rt.value }"
+                        @click="setField('side_reflector_type', rt.value)"
+                      >{{ rt.label }}</button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                      <label class="field-label">Front (前反光片)</label>
+                      <select v-model="sample.reflectors.front" class="field-select" @change="onSampleOrMetaChanged(false)">
+                        <option v-for="c in schema.options.reflector_colors.front" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">Rear (后反光片)</label>
+                      <select v-model="sample.reflectors.rear" class="field-select" @change="onSampleOrMetaChanged(false)">
+                        <option v-for="c in schema.options.reflector_colors.rear" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">Wheel (车轮反光)</label>
+                      <select
+                        v-model="sample.reflectors.wheel"
+                        class="field-select"
+                        :disabled="sample.side_reflector_type !== 'spoke'"
+                        @change="onSampleOrMetaChanged(false)"
+                      >
+                        <option v-for="c in schema.options.reflector_colors.wheel" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">Pedal (脚踏反光片)</label>
+                      <select v-model="sample.reflectors.pedal" class="field-select" @change="onSampleOrMetaChanged(false)">
+                        <option v-for="c in schema.options.reflector_colors.pedal" :key="c" :value="c">{{ c }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Reflector Reports Dynamic List -->
+                  <div class="mt-4">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-medium" style="color: var(--text-secondary);">
+                        客户提供反光片测试报告列表（有记录时 16.g 自动联动 See Note）
+                      </span>
+                      <button type="button" class="btn btn-sm" @click="addReflectorReport">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        <span>添加报告</span>
+                      </button>
+                    </div>
+
+                    <div v-if="sample.reflector_reports.length === 0" class="text-xs py-2.5 px-3 rounded-lg" style="background: var(--bg-input); border: 1px dashed var(--border-hairline); color: var(--text-muted);">
+                      未添加反光片测试报告（本实验室自测，16.g 保持 Pass）
+                    </div>
+
+                    <div v-else class="space-y-2">
+                      <div v-for="(rep, idx) in sample.reflector_reports" :key="idx" class="report-row-card">
+                        <input
+                          v-model="rep.report_no"
+                          type="text"
+                          class="field-input mono"
+                          style="height: 30px;"
+                          placeholder="Report No. 如 1061.22565"
+                          @input="onSampleOrMetaChanged(true)"
+                        />
+                        <div class="relative flex items-center gap-1">
+                          <input
+                            v-model="rep.date"
+                            type="date"
+                            class="field-input mono"
+                            style="height: 30px;"
+                            @input="onSampleOrMetaChanged(false)"
+                          />
+                        </div>
+                        <input
+                          v-model="rep.issued_by"
+                          type="text"
+                          class="field-input"
+                          style="height: 30px;"
+                          placeholder="Issued by (ACT lab)"
+                          @input="onSampleOrMetaChanged(false)"
+                        />
+                        <button type="button" class="btn btn-ghost btn-xs-icon" @click="removeReflectorReport(idx)" title="删除此条">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Section: Others & Additional Notes -->
+                <div class="form-section-divider">
+                  <div class="section-subhead">
+                    <span>Others (其他配置)</span>
+                    <span class="text-xs font-normal" style="color: var(--text-muted);">全部未选且留空时，报告自动省略 Others 行</span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2">
+                    <div class="check-chip" :class="{ checked: sample.others.qr_seat_post }" @click="toggleOther('qr_seat_post', false)">
+                      <span class="box-tick"><svg v-if="sample.others.qr_seat_post" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>快拆：Seat post (座管)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.qr_front }" @click="toggleOther('qr_front', true)">
+                      <span class="box-tick"><svg v-if="sample.others.qr_front" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>快拆：Front wheel (前轮)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.qr_rear }" @click="toggleOther('qr_rear', true)">
+                      <span class="box-tick"><svg v-if="sample.others.qr_rear" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>快拆：Rear wheel (后轮)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.training_wheels }" @click="toggleOther('training_wheels', false)">
+                      <span class="box-tick"><svg v-if="sample.others.training_wheels" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>辅助轮 (Training wheels)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.horn_or_bell }" @click="toggleOther('horn_or_bell', false)">
+                      <span class="box-tick"><svg v-if="sample.others.horn_or_bell" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>车铃 / 喇叭 (Horn or bell)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.luggage_front }" @click="toggleOther('luggage_front', false)">
+                      <span class="box-tick"><svg v-if="sample.others.luggage_front" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>前货架 (Luggage front)</span>
+                    </div>
+                    <div class="check-chip" :class="{ checked: sample.others.luggage_rear }" @click="toggleOther('luggage_rear', false)">
+                      <span class="box-tick"><svg v-if="sample.others.luggage_rear" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <span>后货架 (Luggage rear)</span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <label class="field-label">Others 自定义补充英文</label>
+                      <input
+                        v-model="sample.others.custom"
+                        type="text"
+                        class="field-input"
+                        placeholder="选填，如 Kickstand was equipped."
+                        @input="onSampleOrMetaChanged(false)"
+                      />
+                    </div>
+                    <div>
+                      <label class="field-label">表底附加备注 (Additional Notes，如 N/C 原因)</label>
+                      <input
+                        v-model="sample.additional_notes"
+                        type="text"
+                        class="field-input"
+                        placeholder="选填，将附在表底 Note 区域"
+                        @input="onSampleOrMetaChanged(false)"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Sticky Live Paper-Faithful Word Preview Card -->
+            <div class="panel-card preview-sticky">
+              <div class="panel-header">
+                <div class="panel-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>Word 导出实时预览</span>
+                </div>
+                <button class="btn btn-sm" @click="copyPreviewText">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  <span>复制英文描述</span>
+                </button>
+              </div>
+
+              <div class="panel-body" style="padding: 16px;">
+                <div class="word-paper">
+                  <div class="word-heading-details">Details of Sample Description:</div>
+                  <div
+                    v-for="(line, idx) in preview.description_lines"
+                    :key="'dl-' + idx"
+                    class="word-desc-line"
+                    :class="{ 'line-flashed': flashedPreviewLines.has(idx) }"
+                  >{{ line }}</div>
+
+                  <div class="word-section-title">{{ preview.section_heading }}</div>
+
+                  <!-- Compact faithful header snapshot of the 100-row table -->
+                  <div class="word-mini-table-bar">
+                    <div class="word-mini-header">
+                      <div>Clause</div>
+                      <div>Test Description</div>
+                      <div>Result</div>
+                    </div>
+                    <div class="word-mini-row">
+                      <div class="mono">1..20</div>
+                      <div>共 100 行母版 XML 表格（79 项判定 + 16 大类 + 4 说明）</div>
+                      <div class="mono">{{ ratingStats.Pass }}P / {{ ratingStats.NA }}NA</div>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Note Preview -->
+                  <div v-if="preview.note_paragraphs.length > 0" class="word-note-block">
+                    <div
+                      v-for="(np, nidx) in preview.note_paragraphs"
+                      :key="'np-' + nidx"
+                      class="word-note-line"
+                      :class="{ 'line-flashed': flashedNoteLines.has(nidx) }"
+                    >{{ np }}</div>
+                  </div>
+                  <div v-else class="mt-3 text-xs" style="color: #888888;">
+                    （当前无表底 Note 备注，导出时自动隐藏）
+                  </div>
+                </div>
+
+                <!-- Export Filename & Stats Meta -->
+                <div class="mt-3 px-1 flex flex-col gap-1.5 text-xs" style="color: var(--text-muted);">
+                  <div class="flex items-center justify-between gap-2">
+                    <span>导出文件名</span>
+                    <span class="mono truncate" style="color: var(--text-secondary);">{{ predictedFilename }}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span>XML 样式母版</span>
+                    <span class="mono">Arial Unicode MS · 10pt · 1448/5881/2300</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STAGE 2: Full-Width Datasheet Clause Matrix -->
+          <section class="panel-card">
+            <div class="matrix-toolbar">
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="panel-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <span>全量平铺条款判定表（{{ preview.section_heading }}）</span>
+                </div>
+
+                <!-- Progress -->
+                <div class="flex items-center gap-2.5">
+                  <div class="progress-track">
+                    <div class="progress-fill" :style="{ width: confirmedPercent + '%' }"></div>
+                  </div>
+                  <span class="mono text-xs" style="color: var(--text-secondary);">
+                    已核对 {{ confirmedCount }} / {{ scorableCount }} 项
+                  </span>
+                </div>
+
+                <!-- Live Tally -->
+                <div class="hidden lg:flex items-center gap-3 text-xs mono" style="color: var(--text-muted);">
+                  <span style="color: var(--sem-pass);">Pass {{ ratingStats.Pass }}</span>
+                  <span>NA {{ ratingStats.NA }}</span>
+                  <span v-if="ratingStats['See Note'] > 0" style="color: var(--sem-note);">See Note {{ ratingStats['See Note'] }}</span>
+                  <span v-if="ratingStats.Fail > 0" style="color: var(--sem-fail);">Fail {{ ratingStats.Fail }}</span>
+                  <span v-if="ratingStats['N/C'] > 0" style="color: var(--sem-nc);">N/C {{ ratingStats['N/C'] }}</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Filter Pills -->
+                <button class="filter-pill" :class="{ active: clauseFilter === 'all' }" @click="clauseFilter = 'all'">
+                  <span>全部</span><span class="filter-count">{{ scorableCount }}</span>
+                </button>
+                <button class="filter-pill" :class="{ active: clauseFilter === 'auto' }" @click="clauseFilter = 'auto'">
+                  <span>自动预填</span><span class="filter-count">{{ autoLinkedCount }}</span>
+                </button>
+                <button class="filter-pill" :class="{ active: clauseFilter === 'nonpass' }" @click="clauseFilter = 'nonpass'">
+                  <span>非 Pass</span><span class="filter-count">{{ nonPassCount }}</span>
+                </button>
+
+                <input
+                  v-model="clauseSearch"
+                  type="text"
+                  class="field-input"
+                  style="width: 156px; height: 28px; font-size: 12px;"
+                  placeholder="筛选条款号或关键字"
+                />
+
+                <button class="btn btn-sm" @click="confirmAllClauses">
+                  全部标为已确认
+                </button>
+              </div>
+            </div>
+
+            <!-- Column Header -->
+            <div class="clause-table-head">
+              <div>Clause</div>
+              <div>Test Description</div>
+              <div class="flex items-center justify-end gap-4 pr-1">
+                <span>主判定</span>
+                <span style="width: 96px; text-align: center;">附加备注</span>
+              </div>
+            </div>
+
+            <!-- Flat 99-Row List -->
+            <div>
+              <template v-for="row in visibleRows" :key="row.row_index">
+                <!-- Group Header Row -->
+                <div v-if="row.row_type === 'group'" class="clause-group-row">
+                  <span>{{ row.description }}</span>
+                </div>
+
+                <!-- Info Row (1, 2, 18, 20) or Scorable Clause Row -->
+                <div
+                  v-else
+                  class="clause-row"
+                  :class="rowCssClasses(row)"
+                >
+                  <div class="mono text-xs flex items-center gap-1.5" :class="row.row_type === 'info' ? 'font-semibold' : 'font-medium'" style="color: var(--text-primary);">
+                    <span>{{ row.clause }}</span>
+                    <svg
+                      v-if="row.row_type === 'clause' && getClauseState(row.clause).confirmed"
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="color: var(--text-muted); flex-shrink: 0;"
+                      title="已核对"
+                    ><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+
+                  <div class="pr-4 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span :class="row.row_type === 'info' ? 'font-semibold' : ''" style="color: var(--text-primary); font-size: 13px;">
+                        {{ row.description }}
+                      </span>
+
+                      <span
+                        v-if="row.row_type === 'clause' && getClauseState(row.clause).linked && !getClauseState(row.clause).confirmed"
+                        class="auto-tag"
+                        :title="getClauseState(row.clause).reason"
+                      >
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        <span>联动 · {{ getClauseState(row.clause).reason }}</span>
+                      </span>
+
+                      <span
+                        v-if="getClauseState(row.clause).see_note && getClauseState(row.clause).result"
+                        class="combo-pill"
+                        :class="{ 'is-fail': getClauseState(row.clause).result === 'Fail' }"
+                        title="Word 导出单元格实际显示"
+                      >{{ formatClauseDisplay(row.clause) }}</span>
+                    </div>
+                    <div v-if="row.cn_hint" class="text-xs mt-0.5" style="color: var(--text-muted);">
+                      {{ row.cn_hint }}
+                    </div>
+                  </div>
+
+                  <!-- oil-ui Unified Rating Segmented Tray + Independent Single-Line See Note Toggle -->
+                  <div class="clause-rating-col flex justify-end">
+                    <div class="rating-cluster">
+                      <div class="ds-seg-tray">
+                        <button
+                          v-for="opt in schema.ratings"
+                          :key="opt"
+                          type="button"
+                          class="ds-seg-btn"
+                          :class="checkboxActiveClass(row.clause, opt)"
+                          @click="selectClauseRating(row.clause, opt)"
+                        >
+                          <span class="ds-sq">
+                            <svg
+                              v-if="getClauseState(row.clause).result === opt"
+                              width="9"
+                              height="9"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="3.2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            ><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span>{{ opt }}</span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="ds-note-btn"
+                        :class="{ 'active-SeeNote': getClauseState(row.clause).see_note }"
+                        @click="toggleClauseSeeNote(row.clause)"
+                        title="可单独勾选，或与 Pass / Fail 叠加输出为 Pass (See Note)"
+                      >
+                        <span class="ds-sq">
+                          <svg
+                            v-if="getClauseState(row.clause).see_note"
+                            width="9"
+                            height="9"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          ><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <span>See Note</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Quiet Toast Stack -->
+    <div class="toast-container">
+      <div v-for="t in toasts" :key="t.id" class="toast-item">
+        <span class="status-dot" :class="t.kind === 'error' ? '' : 'exported'" :style="t.kind === 'error' ? 'background:var(--sem-fail)' : (t.kind === 'info' ? 'background:var(--accent)' : '')"></span>
+        <span>{{ t.message }}</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1430 @@
+{
+  "schema_id": "cfr_1512",
+  "code": "16 CFR 1512",
+  "name": "16 CFR 1512 (美国自行车)",
+  "full_title": "Requirements For Bicycles (16 CFR 1512)",
+  "region": "USA / CPSC",
+  "category": "Bicycles",
+  "default_section_no": "1",
+  "master_template": "templates/cfr_1512_master.docx",
+  "filename_prefix": "16CFR1512_TestResults",
+  "ratings": [
+    "Pass",
+    "Fail",
+    "NA",
+    "N/C",
+    "-"
+  ],
+  "note_modifier": "See Note",
+  "options": {
+    "brake_types": [
+      {
+        "value": "Disc brake",
+        "label": "Disc brake (碟刹)",
+        "is_handbrake": true,
+        "is_rim": false,
+        "is_footbrake": false
+      },
+      {
+        "value": "Back pedal brake",
+        "label": "Back pedal brake (倒刹/脚刹)",
+        "is_handbrake": false,
+        "is_rim": false,
+        "is_footbrake": true
+      },
+      {
+        "value": "V-type brake",
+        "label": "V-type brake (V刹)",
+        "is_handbrake": true,
+        "is_rim": true,
+        "is_footbrake": false
+      },
+      {
+        "value": "U-type brake",
+        "label": "U-type brake (U刹)",
+        "is_handbrake": true,
+        "is_rim": true,
+        "is_footbrake": false
+      },
+      {
+        "value": "Cantilever brake",
+        "label": "Cantilever brake (悬臂刹)",
+        "is_handbrake": true,
+        "is_rim": true,
+        "is_footbrake": false
+      },
+      {
+        "value": "Band brake",
+        "label": "Band brake (抱刹)",
+        "is_handbrake": true,
+        "is_rim": false,
+        "is_footbrake": false
+      },
+      {
+        "value": "Caliper brake",
+        "label": "Caliper brake (钳刹/C刹)",
+        "is_handbrake": true,
+        "is_rim": true,
+        "is_footbrake": false
+      }
+    ],
+    "fork_frame": [
+      "Rigid",
+      "Suspension"
+    ],
+    "reflector_colors": {
+      "front": [
+        "Colorless",
+        "None"
+      ],
+      "rear": [
+        "Red",
+        "None"
+      ],
+      "wheel": [
+        "Colorless",
+        "Amber",
+        "Colorless (front) / Red (rear)",
+        "None"
+      ],
+      "pedal": [
+        "Yellow",
+        "Amber",
+        "Colorless",
+        "None"
+      ]
+    },
+    "side_reflector_types": [
+      {
+        "value": "spoke",
+        "label": "辐条反光片 (Spoke)"
+      },
+      {
+        "value": "tire_sidewall",
+        "label": "反光胎壁 (Tire sidewall)"
+      },
+      {
+        "value": "rim",
+        "label": "反光车圈 (Retroreflective rim)"
+      }
+    ],
+    "stem_types": [
+      {
+        "value": "threadless",
+        "label": "无牙把立 (Threadless)"
+      },
+      {
+        "value": "quill",
+        "label": "有牙把立 (Quill-type)"
+      }
+    ],
+    "default_issued_by": "ACT lab"
+  },
+  "default_sample": {
+    "max_saddle_height": "1370",
+    "bike_type": "adult",
+    "min_saddle_height_under_560": false,
+    "wheels_same": true,
+    "wheel_size": "27.5”x2.125”",
+    "wheel_front": "",
+    "wheel_rear": "",
+    "speed_mode": "multi",
+    "speed_count": "7",
+    "fork": "Suspension",
+    "frame": "Rigid",
+    "front_brakes": [
+      "Disc brake"
+    ],
+    "rear_brakes": [
+      "Disc brake"
+    ],
+    "stem_type": "threadless",
+    "has_hand_lever_extensions": false,
+    "has_toe_clips": false,
+    "side_reflector_type": "spoke",
+    "reflectors": {
+      "front": "Colorless",
+      "rear": "Red",
+      "wheel": "Colorless",
+      "pedal": "Yellow"
+    },
+    "reflector_reports": [],
+    "others": {
+      "qr_seat_post": true,
+      "qr_front": false,
+      "qr_rear": false,
+      "training_wheels": false,
+      "horn_or_bell": false,
+      "luggage_front": false,
+      "luggage_rear": false,
+      "custom": ""
+    },
+    "artwork": {
+      "instructions": false,
+      "labels": false,
+      "package": false
+    },
+    "additional_notes": ""
+  },
+  "linkage_rules": [
+    {
+      "id": "adult_sidewalk_exemptions",
+      "description": "成人车豁免童车条款",
+      "when": {
+        "field": "bike_type",
+        "eq": "adult"
+      },
+      "set": {
+        "5.e.1": "NA",
+        "5.e.2": "NA",
+        "5.e.3": "NA",
+        "17.b": "NA"
+      }
+    },
+    {
+      "id": "sidewalk_exemptions",
+      "description": "童车 (≤635mm) 豁免成人车专属条款",
+      "when": {
+        "field": "bike_type",
+        "eq": "sidewalk"
+      },
+      "set": {
+        "5.c.1": "NA",
+        "7.c": "NA",
+        "11.c": "NA",
+        "12.a": "NA",
+        "12.a.1": "NA",
+        "12.a.2": "NA",
+        "12.b": "NA",
+        "12.c": "NA",
+        "13": "NA",
+        "14": "NA",
+        "16": "NA",
+        "16.a": "NA",
+        "16.b": "NA",
+        "16.c": "NA",
+        "16.d": "NA",
+        "16.e": "NA",
+        "16.f": "NA",
+        "16.g": "NA",
+        "16.h.1": "NA",
+        "16.h.2": "NA",
+        "16.h.3": "NA",
+        "16.h.4": "NA",
+        "16.i.1": "NA",
+        "16.i.2": "NA",
+        "16.i.3": "NA",
+        "17.a": "NA",
+        "5.e.1": "Pass",
+        "17.b": "Pass"
+      }
+    },
+    {
+      "id": "sidewalk_ge_560",
+      "description": "童车最低座高 ≥ 560mm (适用 5.e.2)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "sidewalk"
+          },
+          {
+            "field": "min_saddle_height_under_560",
+            "eq": false
+          }
+        ]
+      },
+      "set": {
+        "5.e.2": "Pass",
+        "5.e.3": "NA"
+      }
+    },
+    {
+      "id": "sidewalk_lt_560",
+      "description": "童车最低座高 < 560mm (适用 5.e.3)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "sidewalk"
+          },
+          {
+            "field": "min_saddle_height_under_560",
+            "eq": true
+          }
+        ]
+      },
+      "set": {
+        "5.e.2": "NA",
+        "5.e.3": "Pass"
+      }
+    },
+    {
+      "id": "no_handbrake",
+      "description": "未配备手刹",
+      "when": {
+        "computed": "has_handbrake",
+        "eq": false
+      },
+      "set": {
+        "5.b": "NA",
+        "5.b.1": "NA",
+        "5.b.2": "NA",
+        "5.b.3": "NA",
+        "5.b.4": "NA",
+        "5.b.5": "NA",
+        "5.b.6": "NA",
+        "5.b.8": "NA",
+        "5.b.9": "NA"
+      }
+    },
+    {
+      "id": "no_rim_brake",
+      "description": "无圈刹 (碟刹/抱刹不测 5.b.6)",
+      "when": {
+        "computed": "has_rim_brake",
+        "eq": false
+      },
+      "set": {
+        "5.b.6": "NA"
+      }
+    },
+    {
+      "id": "no_lever_ext",
+      "description": "无副刹把/延长刹把",
+      "when": {
+        "field": "has_hand_lever_extensions",
+        "eq": false
+      },
+      "set": {
+        "5.b.9": "NA"
+      }
+    },
+    {
+      "id": "no_footbrake",
+      "description": "未配备脚刹/倒刹",
+      "when": {
+        "computed": "has_footbrake",
+        "eq": false
+      },
+      "set": {
+        "5.c": "NA",
+        "5.c.1": "NA",
+        "5.c.2": "NA",
+        "5.c.3": "NA",
+        "5.c.4": "NA",
+        "5.d": "NA"
+      }
+    },
+    {
+      "id": "no_combo_brake",
+      "description": "非手刹+脚刹组合制动",
+      "when": {
+        "computed": "has_combo_brake",
+        "eq": false
+      },
+      "set": {
+        "5.d": "NA"
+      }
+    },
+    {
+      "id": "threadless_stem",
+      "description": "无牙把立不适用插入深度标记 6.a",
+      "when": {
+        "field": "stem_type",
+        "eq": "threadless"
+      },
+      "set": {
+        "6.a": "NA"
+      }
+    },
+    {
+      "id": "no_toe_clips",
+      "description": "未配备脚踏绑带 (Toe clips)",
+      "when": {
+        "field": "has_toe_clips",
+        "eq": false
+      },
+      "set": {
+        "7.b": "NA"
+      }
+    },
+    {
+      "id": "single_speed_guards",
+      "description": "单速车适用链罩 9.a，无变速护拨器 9.b",
+      "when": {
+        "field": "speed_mode",
+        "eq": "single"
+      },
+      "set": {
+        "9.a": "Pass",
+        "9.b": "NA"
+      }
+    },
+    {
+      "id": "multi_speed_guards",
+      "description": "多速变速车豁免链罩 9.a，适用护拨器 9.b",
+      "when": {
+        "field": "speed_mode",
+        "eq": "multi"
+      },
+      "set": {
+        "9.a": "NA",
+        "9.b": "Pass"
+      }
+    },
+    {
+      "id": "adult_front_qr",
+      "description": "成人车配前轮快拆 (12.b 适用，12.a.2 / 12.c 豁免)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "field": "others.qr_front",
+            "eq": true
+          }
+        ]
+      },
+      "set": {
+        "12.b": "Pass",
+        "12.a.2": "NA",
+        "12.c": "NA"
+      }
+    },
+    {
+      "id": "adult_no_front_qr",
+      "description": "成人车无车轮快拆 (12.b 不适用)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "computed": "has_wheel_qr",
+            "eq": false
+          }
+        ]
+      },
+      "set": {
+        "12.b": "NA"
+      }
+    },
+    {
+      "id": "adult_rear_qr_only",
+      "description": "成人车仅配后轮快拆 (12.b 适用，前轮 12.a.2 / 12.c 仍适用)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "field": "others.qr_front",
+            "eq": false
+          },
+          {
+            "field": "others.qr_rear",
+            "eq": true
+          }
+        ]
+      },
+      "set": {
+        "12.b": "Pass"
+      }
+    },
+    {
+      "id": "adult_reflector_spoke",
+      "description": "使用辐条反光片 (16.h / 16.i 不适用)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "field": "side_reflector_type",
+            "eq": "spoke"
+          }
+        ]
+      },
+      "set": {
+        "16.f": "Pass",
+        "16.h.1": "NA",
+        "16.h.2": "NA",
+        "16.h.3": "NA",
+        "16.h.4": "NA",
+        "16.i.1": "NA",
+        "16.i.2": "NA",
+        "16.i.3": "NA"
+      }
+    },
+    {
+      "id": "adult_reflector_tire",
+      "description": "使用反光胎壁 (16.f / 16.i 不适用)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "field": "side_reflector_type",
+            "eq": "tire_sidewall"
+          }
+        ]
+      },
+      "set": {
+        "16.f": "NA",
+        "16.h.1": "Pass",
+        "16.h.2": "Pass",
+        "16.h.3": "Pass",
+        "16.h.4": "Pass",
+        "16.i.1": "NA",
+        "16.i.2": "NA",
+        "16.i.3": "NA"
+      }
+    },
+    {
+      "id": "adult_reflector_rim",
+      "description": "使用反光车圈 (16.f / 16.h 不适用)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "field": "side_reflector_type",
+            "eq": "rim"
+          }
+        ]
+      },
+      "set": {
+        "16.f": "NA",
+        "16.h.1": "NA",
+        "16.h.2": "NA",
+        "16.h.3": "NA",
+        "16.h.4": "NA",
+        "16.i.1": "Pass",
+        "16.i.2": "Pass",
+        "16.i.3": "Pass"
+      }
+    },
+    {
+      "id": "adult_reflector_reports_present",
+      "description": "已提供反光片测试报告 (16.g 标注 See Note)",
+      "when": {
+        "all": [
+          {
+            "field": "bike_type",
+            "eq": "adult"
+          },
+          {
+            "computed": "has_reflector_reports",
+            "eq": true
+          }
+        ]
+      },
+      "set": {
+        "16.g": "See Note"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_index": 1,
+      "row_type": "info",
+      "clause": "1",
+      "description": "Scope",
+      "cn_hint": "范围",
+      "group": "",
+      "default_result": "-"
+    },
+    {
+      "row_index": 2,
+      "row_type": "info",
+      "clause": "2",
+      "description": "Definitions",
+      "cn_hint": "定义",
+      "group": "",
+      "default_result": "-"
+    },
+    {
+      "row_index": 3,
+      "row_type": "group",
+      "clause": "",
+      "description": "3 Requirements In General",
+      "cn_hint": "",
+      "group": "3 Requirements In General",
+      "default_result": ""
+    },
+    {
+      "row_index": 4,
+      "row_type": "clause",
+      "clause": "3",
+      "description": "Requirements In General",
+      "cn_hint": "通用要求",
+      "group": "3 Requirements In General",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 5,
+      "row_type": "group",
+      "clause": "",
+      "description": "4 Mechanical Requirements",
+      "cn_hint": "",
+      "group": "4 Mechanical Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 6,
+      "row_type": "clause",
+      "clause": "4.a",
+      "description": "Assembly",
+      "cn_hint": "装配要求",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 7,
+      "row_type": "clause",
+      "clause": "4.b",
+      "description": "Sharp Edges",
+      "cn_hint": "锐利边缘",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 8,
+      "row_type": "clause",
+      "clause": "4.c",
+      "description": "Integrity",
+      "cn_hint": "结构完整性",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 9,
+      "row_type": "clause",
+      "clause": "4.d",
+      "description": "Attachment Hardware",
+      "cn_hint": "紧固件",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 10,
+      "row_type": "clause",
+      "clause": "4.g",
+      "description": "Excluded Area",
+      "cn_hint": "排除区域 (线缆<=6.4mm, 线夹<=4.8mm)",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 11,
+      "row_type": "clause",
+      "clause": "4.i",
+      "description": "Control Cable Ends",
+      "cn_hint": "控制线缆端头 (拉力>8.9N)",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 12,
+      "row_type": "clause",
+      "clause": "4.j",
+      "description": "Control Cable Abrasion",
+      "cn_hint": "控制线缆防磨损",
+      "group": "4 Mechanical Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 13,
+      "row_type": "group",
+      "clause": "",
+      "description": "5 Requirements For Braking System",
+      "cn_hint": "",
+      "group": "5 Requirements For Braking System",
+      "default_result": ""
+    },
+    {
+      "row_index": 14,
+      "row_type": "clause",
+      "clause": "5.a",
+      "description": "Braking System",
+      "cn_hint": "制动系统配置",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 15,
+      "row_type": "clause",
+      "clause": "5.b",
+      "description": "Handbrakes",
+      "cn_hint": "手刹加载与摇摆测试",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 16,
+      "row_type": "clause",
+      "clause": "5.b.1",
+      "description": "Handbrakes, Stopping Distance",
+      "cn_hint": "手刹制动距离 (<=4.57m)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 17,
+      "row_type": "clause",
+      "clause": "5.b.2",
+      "description": "Handbrakes, Hand Lever Access",
+      "cn_hint": "刹把可达性",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 18,
+      "row_type": "clause",
+      "clause": "5.b.3",
+      "description": "Handbrakes, Grip Dimension",
+      "cn_hint": "握距 (成人<=89mm / 童车<=76mm)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 19,
+      "row_type": "clause",
+      "clause": "5.b.4",
+      "description": "Handbrakes, Attachment",
+      "cn_hint": "手刹安装牢固度",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 20,
+      "row_type": "clause",
+      "clause": "5.b.5",
+      "description": "Handbrakes, Operating Force",
+      "cn_hint": "手刹操作力 (<44.5N)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 21,
+      "row_type": "clause",
+      "clause": "5.b.6",
+      "description": "Handbrakes, Pad And Pad Holders",
+      "cn_hint": "圈刹刹车皮与支架 (仅圈刹适用)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 22,
+      "row_type": "clause",
+      "clause": "5.b.8",
+      "description": "Handbrakes, Hand Lever Location",
+      "cn_hint": "左右刹把位置 (左前右后)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 23,
+      "row_type": "clause",
+      "clause": "5.b.9",
+      "description": "Handbrakes, Hand Lever Extensions",
+      "cn_hint": "副刹把/延长刹把",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 24,
+      "row_type": "clause",
+      "clause": "5.c",
+      "description": "Footbrakes",
+      "cn_hint": "脚刹/倒刹制动力 (>=178N)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 25,
+      "row_type": "clause",
+      "clause": "5.c.1",
+      "description": "Footbrakes, Stopping Distance",
+      "cn_hint": "脚刹制动距离 (童车豁免)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 26,
+      "row_type": "clause",
+      "clause": "5.c.2",
+      "description": "Footbrakes, Operating Force",
+      "cn_hint": "脚刹操作方向",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 27,
+      "row_type": "clause",
+      "clause": "5.c.3",
+      "description": "Footbrakes, Crank Differential",
+      "cn_hint": "曲柄差动角 (<=60°)",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 28,
+      "row_type": "clause",
+      "clause": "5.c.4",
+      "description": "Footbrakes, Independent Operation",
+      "cn_hint": "脚刹独立运作",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 29,
+      "row_type": "clause",
+      "clause": "5.d",
+      "description": "Footbrakes And Handbrakes In Combination",
+      "cn_hint": "手刹与脚刹组合制动",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 30,
+      "row_type": "clause",
+      "clause": "5.e.1",
+      "description": "Sidewalk Bicycles",
+      "cn_hint": "童车不得仅配手刹",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 31,
+      "row_type": "clause",
+      "clause": "5.e.2",
+      "description": "Sidewalk Bicycles",
+      "cn_hint": "童车最低座高>=560mm须配脚刹",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 32,
+      "row_type": "clause",
+      "clause": "5.e.3",
+      "description": "Sidewalk Bicycles",
+      "cn_hint": "童车最低座高<560mm无刹车/警示要求",
+      "group": "5 Requirements For Braking System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 33,
+      "row_type": "group",
+      "clause": "",
+      "description": "6 Requirements For Steering System",
+      "cn_hint": "",
+      "group": "6 Requirements For Steering System",
+      "default_result": ""
+    },
+    {
+      "row_index": 34,
+      "row_type": "clause",
+      "clause": "6.a",
+      "description": "Handlebar Stem Insertion Mark",
+      "cn_hint": "有牙把立插入深度标记 (>=2.5倍管径)",
+      "group": "6 Requirements For Steering System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 35,
+      "row_type": "clause",
+      "clause": "6.b",
+      "description": "Handlebar Stem Strength",
+      "cn_hint": "把立强度 (成人2000N / 童车1000N)",
+      "group": "6 Requirements For Steering System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 36,
+      "row_type": "clause",
+      "clause": "6.c",
+      "description": "Handlebar",
+      "cn_hint": "车把高度差 (HBmax-Smin<=406mm)",
+      "group": "6 Requirements For Steering System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 37,
+      "row_type": "clause",
+      "clause": "6.d",
+      "description": "Handlebar Ends",
+      "cn_hint": "车把端头拉力 (>=66.8N)",
+      "group": "6 Requirements For Steering System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 38,
+      "row_type": "clause",
+      "clause": "6.e",
+      "description": "Handlebar And Clamps",
+      "cn_hint": "车把与夹紧件强度",
+      "group": "6 Requirements For Steering System",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 39,
+      "row_type": "group",
+      "clause": "",
+      "description": "7 Requirements For Pedals",
+      "cn_hint": "",
+      "group": "7 Requirements For Pedals",
+      "default_result": ""
+    },
+    {
+      "row_index": 40,
+      "row_type": "clause",
+      "clause": "7.a",
+      "description": "Construction",
+      "cn_hint": "脚踏结构与防滑面",
+      "group": "7 Requirements For Pedals",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 41,
+      "row_type": "clause",
+      "clause": "7.b",
+      "description": "Toe Clips",
+      "cn_hint": "脚踏绑带/狗嘴 (Toe clips)",
+      "group": "7 Requirements For Pedals",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 42,
+      "row_type": "clause",
+      "clause": "7.c",
+      "description": "Pedal Reflectors",
+      "cn_hint": "脚踏反光片 (童车豁免)",
+      "group": "7 Requirements For Pedals",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 43,
+      "row_type": "group",
+      "clause": "",
+      "description": "8 Requirements For Drive Chain",
+      "cn_hint": "",
+      "group": "8 Requirements For Drive Chain",
+      "default_result": ""
+    },
+    {
+      "row_index": 44,
+      "row_type": "clause",
+      "clause": "8",
+      "description": "Drive Chain",
+      "cn_hint": "驱动链条抗拉 (成人>=8010N / 童车>=6230N)",
+      "group": "8 Requirements For Drive Chain",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 45,
+      "row_type": "group",
+      "clause": "",
+      "description": "9 Requirements For Protective Guards",
+      "cn_hint": "",
+      "group": "9 Requirements For Protective Guards",
+      "default_result": ""
+    },
+    {
+      "row_index": 46,
+      "row_type": "clause",
+      "clause": "9.a",
+      "description": "Chain Guard. Bicycles",
+      "cn_hint": "链罩 (单前盘单后飞适用)",
+      "group": "9 Requirements For Protective Guards",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 47,
+      "row_type": "clause",
+      "clause": "9.b",
+      "description": "Derailleur Guard",
+      "cn_hint": "护拨器/防掉链保护 (多速变速车适用)",
+      "group": "9 Requirements For Protective Guards",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 48,
+      "row_type": "group",
+      "clause": "",
+      "description": "10 Requirements For Tires",
+      "cn_hint": "",
+      "group": "10 Requirements For Tires",
+      "default_result": ""
+    },
+    {
+      "row_index": 49,
+      "row_type": "clause",
+      "clause": "10",
+      "description": "Tires",
+      "cn_hint": "轮胎胎压标识 (>=3.2mm) 与载荷测试",
+      "group": "10 Requirements For Tires",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 50,
+      "row_type": "group",
+      "clause": "",
+      "description": "11 Requirements For Wheels",
+      "cn_hint": "",
+      "group": "11 Requirements For Wheels",
+      "default_result": ""
+    },
+    {
+      "row_index": 51,
+      "row_type": "clause",
+      "clause": "11.a",
+      "description": "Spokes",
+      "cn_hint": "辐条无缺失",
+      "group": "11 Requirements For Wheels",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 52,
+      "row_type": "clause",
+      "clause": "11.b",
+      "description": "Alignment",
+      "cn_hint": "车轮间隙 (>=1.6mm)",
+      "group": "11 Requirements For Wheels",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 53,
+      "row_type": "clause",
+      "clause": "11.c",
+      "description": "Rims",
+      "cn_hint": "车圈载荷测试 (童车豁免)",
+      "group": "11 Requirements For Wheels",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 54,
+      "row_type": "group",
+      "clause": "",
+      "description": "12 Requirements For Wheel Hubs",
+      "cn_hint": "",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": ""
+    },
+    {
+      "row_index": 55,
+      "row_type": "clause",
+      "clause": "12.a",
+      "description": "Wheel Hubs, Locking Devices, Rear Wheels",
+      "cn_hint": "车轴锁紧装置 (童车豁免)",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 56,
+      "row_type": "clause",
+      "clause": "12.a.1",
+      "description": "Wheel Hubs, Locking Devices",
+      "cn_hint": "后轮锁紧 (1780N / 30s)",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 57,
+      "row_type": "clause",
+      "clause": "12.a.2",
+      "description": "Wheel Hubs, Locking Devices, Front Wheels",
+      "cn_hint": "前轮锁紧扭矩 (>=17N·m，快拆除外)",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 58,
+      "row_type": "clause",
+      "clause": "12.b",
+      "description": "Wheel Hubs, Quick-Release Devices",
+      "cn_hint": "快拆装置 (仅配车轮快拆时适用)",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 59,
+      "row_type": "clause",
+      "clause": "12.c",
+      "description": "Wheel Hubs, Front Hubs",
+      "cn_hint": "前花鼓防脱保留装置 (非快拆前轮适用)",
+      "group": "12 Requirements For Wheel Hubs",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 60,
+      "row_type": "group",
+      "clause": "",
+      "description": "13 Requirements For Front Fork",
+      "cn_hint": "",
+      "group": "13 Requirements For Front Fork",
+      "default_result": ""
+    },
+    {
+      "row_index": 61,
+      "row_type": "clause",
+      "clause": "13",
+      "description": "Front Fork",
+      "cn_hint": "前叉强度测试 (39.5J，童车豁免)",
+      "group": "13 Requirements For Front Fork",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 62,
+      "row_type": "group",
+      "clause": "",
+      "description": "14 Requirements For Fork And Frame Assembly",
+      "cn_hint": "",
+      "group": "14 Requirements For Fork And Frame Assembly",
+      "default_result": ""
+    },
+    {
+      "row_index": 63,
+      "row_type": "clause",
+      "clause": "14",
+      "description": "Fork And Frame Assembly",
+      "cn_hint": "前叉车架组合强度 (890N/39.5J，童车豁免)",
+      "group": "14 Requirements For Fork And Frame Assembly",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 64,
+      "row_type": "group",
+      "clause": "",
+      "description": "15 Requirements For Seat",
+      "cn_hint": "",
+      "group": "15 Requirements For Seat",
+      "default_result": ""
+    },
+    {
+      "row_index": 65,
+      "row_type": "clause",
+      "clause": "15.a",
+      "description": "Seat Limitation",
+      "cn_hint": "鞍座限位 (高于座面<=125mm)",
+      "group": "15 Requirements For Seat",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 66,
+      "row_type": "clause",
+      "clause": "15.b",
+      "description": "Seat Post",
+      "cn_hint": "座管插入标记 (>=2倍管径)",
+      "group": "15 Requirements For Seat",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 67,
+      "row_type": "clause",
+      "clause": "15.c",
+      "description": "Adjustment Clamps",
+      "cn_hint": "鞍座调节夹紧装置",
+      "group": "15 Requirements For Seat",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 68,
+      "row_type": "group",
+      "clause": "",
+      "description": "16 Requirements For Reflectors",
+      "cn_hint": "",
+      "group": "16 Requirements For Reflectors",
+      "default_result": ""
+    },
+    {
+      "row_index": 69,
+      "row_type": "clause",
+      "clause": "16",
+      "description": "Reflectors",
+      "cn_hint": "反光片总体要求 (童车豁免)",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 70,
+      "row_type": "clause",
+      "clause": "16.a",
+      "description": "Reflectors, Front, Rear, And Pedal Reflectors",
+      "cn_hint": "前/后/脚踏反光片颜色配置",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 71,
+      "row_type": "clause",
+      "clause": "16.b",
+      "description": "Reflectors, Side Reflectors",
+      "cn_hint": "车轮侧面反光装置",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 72,
+      "row_type": "clause",
+      "clause": "16.c",
+      "description": "Reflectors, Front Reflector",
+      "cn_hint": "前反光片安装与角度",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 73,
+      "row_type": "clause",
+      "clause": "16.d",
+      "description": "Reflectors, Rear Reflector",
+      "cn_hint": "后反光片安装位置与角度",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 74,
+      "row_type": "clause",
+      "clause": "16.e",
+      "description": "Reflectors, Pedal Reflectors",
+      "cn_hint": "脚踏反光片嵌入保护",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 75,
+      "row_type": "clause",
+      "clause": "16.f",
+      "description": "Reflectors, Side Reflectors",
+      "cn_hint": "辐条侧面反光片",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 76,
+      "row_type": "clause",
+      "clause": "16.g",
+      "description": "Reflectors, Reflector Tests",
+      "cn_hint": "反光片光学测试 (有客户报告填 See Note)",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 77,
+      "row_type": "clause",
+      "clause": "16.h.1",
+      "description": "Reflectors, Retroreflective Tire Sidewalls",
+      "cn_hint": "反光胎壁要求 (替代辐条反光片)",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 78,
+      "row_type": "clause",
+      "clause": "16.h.2",
+      "description": "Reflectors, Retroreflective Tire Sidewalls",
+      "cn_hint": "反光胎壁要求",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 79,
+      "row_type": "clause",
+      "clause": "16.h.3",
+      "description": "Reflectors, Retroreflective Tire Sidewalls",
+      "cn_hint": "反光胎壁要求",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 80,
+      "row_type": "clause",
+      "clause": "16.h.4",
+      "description": "Reflectors, Retroreflective Tire Sidewalls",
+      "cn_hint": "反光胎壁要求",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 81,
+      "row_type": "clause",
+      "clause": "16.i.1",
+      "description": "Reflectors, Retroreflective Rims",
+      "cn_hint": "反光车圈要求 (替代辐条反光片)",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 82,
+      "row_type": "clause",
+      "clause": "16.i.2",
+      "description": "Reflectors, Retroreflective Rims",
+      "cn_hint": "反光车圈要求",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 83,
+      "row_type": "clause",
+      "clause": "16.i.3",
+      "description": "Reflectors, Retroreflective Rims",
+      "cn_hint": "反光车圈要求",
+      "group": "16 Requirements For Reflectors",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 84,
+      "row_type": "group",
+      "clause": "",
+      "description": "17 Other Requirements",
+      "cn_hint": "",
+      "group": "17 Other Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 85,
+      "row_type": "clause",
+      "clause": "17.a",
+      "description": "Road Test",
+      "cn_hint": "道路骑行测试 (6.4km，童车豁免)",
+      "group": "17 Other Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 86,
+      "row_type": "clause",
+      "clause": "17.b",
+      "description": "Sidewalk Bicycle Proof Test",
+      "cn_hint": "童车跌落试验 (300mm×3次)",
+      "group": "17 Other Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 87,
+      "row_type": "clause",
+      "clause": "17.c",
+      "description": "Ground Clearance",
+      "cn_hint": "离地倾角 (>=25°)",
+      "group": "17 Other Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 88,
+      "row_type": "clause",
+      "clause": "17.d",
+      "description": "Toe Clearance",
+      "cn_hint": "脚趾间隙 (>=89mm)",
+      "group": "17 Other Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 89,
+      "row_type": "info",
+      "clause": "18",
+      "description": "Tests and test procedures",
+      "cn_hint": "测试方法与程序",
+      "group": "17 Other Requirements",
+      "default_result": "-"
+    },
+    {
+      "row_index": 90,
+      "row_type": "group",
+      "clause": "",
+      "description": "19 Instructions And Labeling",
+      "cn_hint": "",
+      "group": "19 Instructions And Labeling",
+      "default_result": ""
+    },
+    {
+      "row_index": 91,
+      "row_type": "clause",
+      "clause": "19",
+      "description": "Instructions And Labeling",
+      "cn_hint": "说明书与标签总体要求",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 92,
+      "row_type": "clause",
+      "clause": "19.a",
+      "description": "Instructions And Labeling, Instruction Manual",
+      "cn_hint": "使用说明书",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 93,
+      "row_type": "clause",
+      "clause": "19.a.1",
+      "description": "Instructions And Labeling, Instruction Manual",
+      "cn_hint": "说明书内容",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 94,
+      "row_type": "clause",
+      "clause": "19.a.2",
+      "description": "Instructions And Labeling, Instruction Manual",
+      "cn_hint": "说明书内容",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 95,
+      "row_type": "clause",
+      "clause": "19.a.3",
+      "description": "Instructions And Labeling, Instruction Manual",
+      "cn_hint": "说明书内容",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 96,
+      "row_type": "clause",
+      "clause": "19.b",
+      "description": "Instructions And Labeling, A Bicycle Less Than Fully Assembled And Fully Adjusted",
+      "cn_hint": "未完全组装整车外箱信息",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 97,
+      "row_type": "clause",
+      "clause": "19.c",
+      "description": "Instructions And Labeling, The Minimum Leg-Length Dimension",
+      "cn_hint": "最小腿长尺寸图示",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 98,
+      "row_type": "clause",
+      "clause": "19.e",
+      "description": "Instructions And Labeling, Every Bicycle Subject To The Requirements Of This Part 1512",
+      "cn_hint": "车架永久性标识 (生产年月与厂商)",
+      "group": "19 Instructions And Labeling",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 99,
+      "row_type": "info",
+      "clause": "20",
+      "description": "Separability",
+      "cn_hint": "条款可分性",
+      "group": "19 Instructions And Labeling",
+      "default_result": "-"
+    }
+  ]
+}

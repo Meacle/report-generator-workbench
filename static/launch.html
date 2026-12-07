@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻工产品测试报告自动生成工作台 · SGS Report Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e86a17'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Consolas,monospace' font-weight='700' font-size='11' fill='%23ffffff'%3ESGS%3C/text%3E%3C/svg%3E" />
+  <style>
+    /* Unlayered tokens cleanly override @layer sw defaults in scrub-engine.js */
+    :root,
+    .sw-root {
+      --sw-bg: #111317;
+      --sw-ink: #ededef;
+      --sw-ink-soft: #9ca0aa;
+      --sw-accent: #e86a17;
+      --sw-font-display: "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+      --sw-font-body: "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #111317;
+      color: #ededef;
+      color-scheme: dark;
+      line-break: strict;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0e1014;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b2f38;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #424856;
+    }
+
+    /* Dark graphite chrome overrides for scroll-world */
+    .sw-sky__glow {
+      background:
+        radial-gradient(56% 40% at 76% 18%, color-mix(in srgb, var(--sw-accent) 14%, transparent), transparent 70%),
+        radial-gradient(42% 32% at 62% 54%, rgba(255, 255, 255, 0.04), transparent 72%);
+    }
+
+    .sw-brand__mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #e86a17;
+      box-shadow: none;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sw-brand__mark::after {
+      content: "SGS";
+      font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+    }
+
+    .sw-brand__name {
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .sw-nav {
+      background: rgba(25, 27, 31, 0.72);
+      border: 1px solid rgba(237, 237, 240, 0.1);
+    }
+
+    .sw-nav__item {
+      color: #a1a4ad;
+      font-size: 0.8rem;
+    }
+
+    .sw-nav__item:hover {
+      color: #ededef;
+    }
+
+    .sw-nav__item.is-active {
+      background: #e86a17 !important;
+      color: #ffffff !important;
+      font-weight: 600;
+    }
+
+    .sw-scene__video,
+    .sw-scene__still {
+      object-position: 60% 34% !important;
+    }
+
+    .sw-topcta {
+      background: #e86a17;
+      color: #ffffff;
+      font-size: 0.85rem;
+      padding: 9px 18px;
+      border-radius: 8px;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+    .sw-topcta:hover {
+      background: #f37928;
+      transform: translateY(-1px);
+    }
+
+    .sw-copylayer::before {
+      width: min(60vw, 820px);
+      background: linear-gradient(
+        90deg,
+        rgba(17, 19, 23, 0.98) 0%,
+        rgba(17, 19, 23, 0.9) 42%,
+        rgba(17, 19, 23, 0.48) 72%,
+        transparent 100%
+      );
+    }
+
+    .sw-copy__num {
+      font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: #7c818d;
+    }
+
+    .sw-copy__eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+    }
+
+    .sw-copy__title {
+      font-size: clamp(1.85rem, 3.6vw, 2.9rem);
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    .sw-copy__body {
+      color: #c2c5ce;
+      font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+      line-height: 1.65;
+      max-width: 38ch;
+    }
+
+    .sw-copy__tags li {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #ededef;
+      background: rgba(25, 27, 31, 0.84);
+      border: 1px solid rgba(237, 237, 240, 0.14);
+      border-radius: 6px;
+      padding: 5px 11px;
+    }
+
+    .sw-btn {
+      border-radius: 8px;
+      font-size: 0.9rem;
+      padding: 12px 22px;
+    }
+
+    .sw-btn--primary {
+      background: #e86a17;
+      color: #ffffff;
+    }
+    .sw-btn--primary:hover {
+      background: #f37928;
+    }
+
+    .sw-btn--ghost {
+      color: #ededef;
+      border: 1px solid rgba(237, 237, 240, 0.22);
+      background: rgba(25, 27, 31, 0.65);
+    }
+
+    .sw-route__label {
+      color: #ededef;
+      background: rgba(25, 27, 31, 0.88);
+      border: 1px solid rgba(237, 237, 240, 0.12);
+      border-radius: 6px;
+    }
+
+    .sw-pt--dot::before {
+      background: rgba(232, 106, 23, 0.36);
+    }
+    .sw-pt--ring::before {
+      border-color: rgba(232, 106, 23, 0.28);
+    }
+  </style>
+</head>
+<body id="top">
+  <div id="world"></div>
+
+  <script src="/static/vendor/scrub-engine.js"></script>
+  <script>
+    mountScrollWorld(document.getElementById("world"), {
+      brand: { name: "SGS 轻工测试报告工作台", href: "#top" },
+      cta: { label: "直接进入工作台 →", href: "/workbench" },
+      diveScroll: 1.35,
+      connScroll: 0.75,
+      crossfade: 0.14,
+      hint: "向下滚动浏览实验室流程",
+      nav: true,
+      atmosphere: true,
+      sections: [
+        {
+          id: "intake",
+          label: "样品建档",
+          still: "/static/launch/scenes/scene1.webp",
+          clip: "/static/launch/vid/scene1.mp4",
+          scroll: 1.45,
+          linger: 0.42,
+          accent: "#e86a17",
+          eyebrow: "01 · DATASHEET 第 1 页",
+          title: "点选即成英文样品描述",
+          body: "对照纸质测试记录表录入最大鞍座高度、轮径、速别与刹车配置，右侧白纸实时拼装符合 SGS 报告规范的 Details of Sample Description。",
+          tags: ["16 CFR 1512", "实时英文预览", "自动隐藏空项"],
+        },
+        {
+          id: "testing",
+          label: "智能联动",
+          still: "/static/launch/scenes/scene2.webp",
+          clip: "/static/launch/vid/scene2.mp4",
+          scroll: 1.35,
+          linger: 0.38,
+          accent: "#e86a17",
+          eyebrow: "02 · 20 项标准豁免规则",
+          title: "79 项条款自动推导预填",
+          body: "按成人车与童车（≤635 mm）、碟刹与圈刹、单速与多速自动预填 Pass 与 NA，已手动确认的条款自动锁定，避免重复点选与漏改。",
+          tags: ["成人/童车识别", "制动结构联动", "方案 A 极速核对"],
+        },
+        {
+          id: "optics",
+          label: "叠加备注",
+          still: "/static/launch/scenes/scene3.webp",
+          clip: "/static/launch/vid/scene3.mp4",
+          scroll: 1.35,
+          linger: 0.38,
+          accent: "#4aa3df",
+          eyebrow: "03 · SEE NOTE 与图稿拆分",
+          title: "主判定与 See Note 自由叠加",
+          body: "主判定与 See Note 分离控制，直接输出 Pass (See Note) 或 Fail (See Note)；反光片报告与说明书、标签、包装图稿按勾选项拼成规范表底 Note。",
+          tags: ["Pass (See Note)", "AW 拆项勾选", "日期自动转 SGS 格式"],
+        },
+        {
+          id: "report",
+          label: "签发导出",
+          still: "/static/launch/scenes/scene4.webp",
+          clip: "/static/launch/vid/scene4.mp4",
+          scroll: 1.5,
+          linger: 0.48,
+          accent: "#34c77b",
+          eyebrow: "04 · XML 母版克隆引擎",
+          title: "像素级复刻正式 Word 报告",
+          body: "直接克隆参考报告底层 XML 表格，100% 保留 Arial Unicode MS 10pt、精确列宽与边框，导出片段全选即可直接粘贴进正式报告模板。",
+          tags: ["100% 离线运行", "SQLite 历史复制", "Schema 架构可扩展"],
+          cta: {
+            primary: { label: "进入 16 CFR 1512 测试工作台", href: "/workbench" },
+            secondary: { label: "回到顶部", href: "#top" },
+          },
+        },
+      ],
+      connectors: [
+        "/static/launch/vid/conn1.mp4",
+        "/static/launch/vid/conn2.mp4",
+        "/static/launch/vid/conn3.mp4",
+      ],
+    });
+  </script>
+</body>
+</html>
