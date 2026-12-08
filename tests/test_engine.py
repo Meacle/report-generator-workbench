@@ -147,11 +147,17 @@ def test_reference_report_linkage_matches_all_79_clauses():
 
 def test_combinable_rating_and_see_note_formatting():
     assert format_clause_result({"result": "Pass", "see_note": False}) == "Pass"
-    assert format_clause_result({"result": "Pass", "see_note": True}) == "Pass (See Note)"
-    assert format_clause_result({"result": "Fail", "see_note": True}) == "Fail (See Note)"
-    assert format_clause_result({"result": "NA", "see_note": True}) == "NA (See Note)"
-    assert format_clause_result({"result": "", "see_note": True}) == "See Note"
-    assert format_clause_result({"result": "See Note", "see_note": False}) == "See Note"
+    assert format_clause_result({"result": "Pass", "see_note": True}, note_count=1) == "Pass (See Note)"
+    assert format_clause_result({"result": "Fail", "see_note": True}, note_count=1) == "Fail (See Note)"
+    assert format_clause_result({"result": "NA", "see_note": True}, note_count=1) == "NA (See Note)"
+    assert format_clause_result({"result": "", "see_note": True}, note_count=1) == "See Note"
+    assert format_clause_result({"result": "See Note", "see_note": False}, note_count=1) == "See Note"
+
+    # Multi-Note numbering (note_count >= 2)
+    assert format_clause_result({"result": "", "see_note": True, "note_ref": 1}, note_count=2) == "See Note 1"
+    assert format_clause_result({"result": "Pass", "see_note": True, "note_ref": 2}, note_count=2) == "Pass (See Note 2)"
+    assert format_clause_result({"result": "Fail", "see_note": True, "note_ref": 2}, note_count=2) == "Fail (See Note 2)"
+    assert format_clause_result({"result": "Pass", "see_note": True, "note_ref": 3}, note_count=3) == "Pass (See Note 3)"
 
 
 def test_sidewalk_bicycle_and_single_speed_and_front_qr_linkage():
@@ -214,12 +220,16 @@ def test_notes_combinations_reflector_and_artwork():
         "(Report No.: 1061.22565, Date: MAY. 15, 2026, Issued by: ACT lab; Report No.: 1793.21483.010.a, Date: NOV. 21, 2025, Issued by: ACT lab; Report No.: 531.23553.001, Date: JUL. 17, 2026, Issued by: ACT lab).",
     ]
 
-    # 2. Reflector reports + all 3 artwork checkboxes
+    # 2. Reflector reports + all 3 artwork checkboxes -> numbered Note 1 & Note 2
     s2 = copy.deepcopy(s1)
     s2["artwork"] = {"instructions": True, "labels": True, "package": True}
     n2 = build_note_paragraphs(s2)
-    assert len(n2) == 3
-    assert n2[2] == "Only artwork of instructions, labels and package was provided."
+    assert n2 == [
+        "Note:",
+        "1.\tReflector test reports were submitted by clients at time of testing; ",
+        "(Report No.: 1061.22565, Date: MAY. 15, 2026, Issued by: ACT lab; Report No.: 1793.21483.010.a, Date: NOV. 21, 2025, Issued by: ACT lab; Report No.: 531.23553.001, Date: JUL. 17, 2026, Issued by: ACT lab).",
+        "2.\tOnly artwork of instructions, labels and package was provided.",
+    ]
 
     # 3. Split artwork combinations (1 item & 2 items, no reflector reports)
     s3 = copy.deepcopy(s1)

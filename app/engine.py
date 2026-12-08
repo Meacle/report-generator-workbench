@@ -253,15 +253,16 @@ def build_sample_description_lines(sample: dict[str, Any], schema: dict[str, Any
     return lines
 
 
-def format_clause_result(entry: Any, default: str = "") -> str:
-    """Format a clause rating + independent `see_note` modifier into final report text.
+def format_clause_result(entry: Any, default: str = "", note_count: int = 1) -> str:
+    """Format a clause rating + independent `see_note` modifier (+ optional `note_ref`) into report text.
 
-    Examples:
-      {"result": "Pass", "see_note": False} -> "Pass"
-      {"result": "Pass", "see_note": True}  -> "Pass (See Note)"
-      {"result": "Fail", "see_note": True}  -> "Fail (See Note)"
-      {"result": "",     "see_note": True}  -> "See Note"
-      {"result": "See Note", "see_note": False} -> "See Note" (legacy compat)
+    Examples (single note or note_count <= 1):
+      {"result": "Pass", "see_note": True}               -> "Pass (See Note)"
+      {"result": "",     "see_note": True}               -> "See Note"
+    Examples (multiple notes, note_count >= 2):
+      {"result": "",     "see_note": True, "note_ref": 1} -> "See Note 1"
+      {"result": "Pass", "see_note": True, "note_ref": 2} -> "Pass (See Note 2)"
+      {"result": "Fail", "see_note": True, "note_ref": 2} -> "Fail (See Note 2)"
     """
     if isinstance(entry, dict):
         base = str(entry.get("result") or "").strip()
@@ -269,10 +270,22 @@ def format_clause_result(entry: Any, default: str = "") -> str:
         if base == "See Note":
             base = ""
             see_note = True
+
+        note_label = "See Note"
+        if see_note and note_count >= 2:
+            raw_ref = entry.get("note_ref")
+            try:
+                ref_num = int(raw_ref) if raw_ref is not None else 1
+            except (TypeError, ValueError):
+                ref_num = 1
+            if ref_num < 1 or ref_num > note_count:
+                ref_num = 1
+            note_label = f"See Note {ref_num}"
+
         if base and see_note:
-            return f"{base} (See Note)"
+            return f"{base} ({note_label})"
         if see_note:
-            return "See Note"
+            return note_label
         if base:
             return base
         return default
@@ -282,9 +295,9 @@ def format_clause_result(entry: Any, default: str = "") -> str:
     return default
 
 
-def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
-    """Build exact bottom Note paragraphs matching CZHL261001774101BC.docx XML conventions."""
-    paragraphs: list[str] = []
+def build_note_items(sample: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return structured Note items (1, 2, 3...) for preview, UI picker, and Word export."""
+    items: list[dict[str, Any]] = []
 
     raw_reports = sample.get("reflector_reports") or []
     valid_reports = []
@@ -301,10 +314,16 @@ def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
             valid_reports.append(", ".join(segs))
 
     if valid_reports:
-        paragraphs.append("Note: Reflector test reports were submitted by clients at time of testing; ")
-        paragraphs.append("(" + "; ".join(valid_reports) + ").")
+        items.append({
+            "index": len(items) + 1,
+            "kind": "reflector",
+            "short_label": "反光片测试报告",
+            "lines": [
+                "Reflector test reports were submitted by clients at time of testing; ",
+                "(" + "; ".join(valid_reports) + ").",
+            ],
+        })
 
-    # Split Artwork checkboxes: instructions / labels / package (with legacy artwork_only fallback)
     artwork = sample.get("artwork")
     if isinstance(artwork, dict):
         art_items: list[str] = []
@@ -321,10 +340,12 @@ def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
 
     if art_items:
         art_text = f"Only artwork of {_join_natural(art_items)} was provided."
-        if not paragraphs:
-            paragraphs.append(f"Note: {art_text}")
-        else:
-            paragraphs.append(art_text)
+        items.append({
+            "index": len(items) + 1,
+            "kind": "artwork",
+            "short_label": f"图稿 ({', '.join(art_items)})",
+            "lines": [art_text],
+        })
 
     extra = str(sample.get("additional_notes") or "").strip()
     if extra:
@@ -332,11 +353,35 @@ def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
             clean = line.strip()
             if not clean:
                 continue
-            if not paragraphs:
-                paragraphs.append(f"Note: {clean}")
-            else:
-                paragraphs.append(clean)
+            items.append({
+                "index": len(items) + 1,
+                "kind": "additional",
+                "short_label": clean[:24] + ("..." if len(clean) > 24 else ""),
+                "lines": [clean],
+            })
 
+    return items
+
+
+def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
+    """Build exact bottom Note paragraphs.
+
+    - 1 item:  `Note: <line1>`, `<line2...>`
+    - 2+ items: `Note:`, `1.\t<line1>`, `<line2...>`, `2.\t<line1>`, ...
+    """
+    items = build_note_items(sample)
+    if not items:
+        return []
+
+    if len(items) == 1:
+        first_lines = items[0]["lines"]
+        return [f"Note: {first_lines[0]}", *first_lines[1:]]
+
+    paragraphs: list[str] = ["Note:"]
+    for item in items:
+        lines = item["lines"]
+        paragraphs.append(f"{item['index']}.\t{lines[0]}")
+        paragraphs.extend(lines[1:])
     return paragraphs
 
 
@@ -408,6 +453,7 @@ def evaluate_linkage(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str
             results[row["clause"]] = {
                 "result": row.get("default_result", "-"),
                 "see_note": False,
+                "note_ref": None,
                 "reason": "标准说明条款",
                 "auto": False,
                 "linked": False,
@@ -416,6 +462,7 @@ def evaluate_linkage(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str
             results[row["clause"]] = {
                 "result": row.get("default_result", "Pass"),
                 "see_note": False,
+                "note_ref": None,
                 "reason": "默认预设 Pass",
                 "auto": True,
                 "linked": False,
@@ -432,6 +479,7 @@ def evaluate_linkage(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str
                         results[clause] = {
                             "result": "",
                             "see_note": True,
+                            "note_ref": 1,
                             "reason": reason,
                             "auto": True,
                             "linked": True,
@@ -440,6 +488,7 @@ def evaluate_linkage(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str
                         results[clause] = {
                             "result": target_result,
                             "see_note": False,
+                            "note_ref": None,
                             "reason": reason,
                             "auto": True,
                             "linked": True,

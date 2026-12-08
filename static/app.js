@@ -24,6 +24,7 @@
       const preview = reactive({
         section_heading: "1. Requirements For Bicycles (16 CFR 1512)",
         description_lines: [],
+        note_items: [],
         note_paragraphs: [],
       });
       const suggestedBikeType = ref(null);
@@ -274,6 +275,7 @@
 
           preview.section_heading = data.section_heading;
           preview.description_lines = newDesc;
+          preview.note_items = data.note_items || [];
           preview.note_paragraphs = newNotes;
           suggestedBikeType.value = data.suggested_bike_type;
 
@@ -297,6 +299,7 @@
               clauseResults.value[clauseKey] = {
                 result: info.result,
                 see_note: nextNote,
+                note_ref: info.note_ref ?? null,
                 auto: info.auto,
                 linked: info.linked,
                 reason: info.reason,
@@ -414,6 +417,7 @@
           clauseResults.value[clauseKey] || {
             result: "Pass",
             see_note: false,
+            note_ref: null,
             auto: true,
             linked: false,
             reason: "",
@@ -423,16 +427,28 @@
         );
       }
 
+      function getEffectiveNoteRef(clauseKey) {
+        const count = preview.note_items.length;
+        if (count < 2) return null;
+        const st = getClauseState(clauseKey);
+        const ref = Number(st.note_ref);
+        if (Number.isInteger(ref) && ref >= 1 && ref <= count) return ref;
+        return 1;
+      }
+
       function formatClauseDisplay(clauseKey) {
         const st = getClauseState(clauseKey);
-        if (st.result && st.see_note) return `${st.result} (See Note)`;
-        if (st.see_note) return "See Note";
+        let noteLabel = "See Note";
+        if (st.see_note && preview.note_items.length >= 2) {
+          noteLabel = `See Note ${getEffectiveNoteRef(clauseKey)}`;
+        }
+        if (st.result && st.see_note) return `${st.result} (${noteLabel})`;
+        if (st.see_note) return noteLabel;
         return st.result || "";
       }
 
       function selectClauseRating(clauseKey, rating) {
         const prev = getClauseState(clauseKey);
-        // Allow toggling off main rating if See Note is already active (e.g., standalone See Note on 16.g)
         const nextResult = prev.result === rating && prev.see_note ? "" : rating;
         clauseResults.value[clauseKey] = {
           ...prev,
@@ -445,9 +461,33 @@
 
       function toggleClauseSeeNote(clauseKey) {
         const prev = getClauseState(clauseKey);
+        const nextSeeNote = !prev.see_note;
+        let nextNoteRef = prev.note_ref;
+        if (nextSeeNote && preview.note_items.length >= 2 && !nextNoteRef) {
+          // Smart default when clicking See Note: 19.* defaults to artwork note if present, else 1
+          const artNote = preview.note_items.find((n) => n.kind === "artwork");
+          if (clauseKey.startsWith("19") && artNote) {
+            nextNoteRef = artNote.index;
+          } else {
+            nextNoteRef = 1;
+          }
+        }
         clauseResults.value[clauseKey] = {
           ...prev,
-          see_note: !prev.see_note,
+          see_note: nextSeeNote,
+          note_ref: nextNoteRef,
+          confirmed: true,
+          manual: true,
+        };
+        scheduleAutosave();
+      }
+
+      function setClauseNoteRef(clauseKey, noteIndex) {
+        const prev = getClauseState(clauseKey);
+        clauseResults.value[clauseKey] = {
+          ...prev,
+          see_note: true,
+          note_ref: noteIndex,
           confirmed: true,
           manual: true,
         };
@@ -696,9 +736,11 @@
         addReflectorReport,
         removeReflectorReport,
         getClauseState,
+        getEffectiveNoteRef,
         formatClauseDisplay,
         selectClauseRating,
         toggleClauseSeeNote,
+        setClauseNoteRef,
         confirmAllClauses,
         checkboxActiveClass,
         rowCssClasses,

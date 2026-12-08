@@ -60,8 +60,8 @@ def _sample_report_data() -> dict:
         "additional_notes": "",
     }
     clauses = evaluate_linkage(sample, schema)
-    clauses["19.a"] = {"result": "Pass", "see_note": True}
-    clauses["19.b"] = {"result": "Fail", "see_note": True}
+    clauses["19.a"] = {"result": "Pass", "see_note": True, "note_ref": 2}
+    clauses["19.b"] = {"result": "Fail", "see_note": True, "note_ref": 2}
     return {
         "standard_id": "cfr_1512",
         "report_no": "CZHL261001774101BC",
@@ -121,27 +121,30 @@ def test_exported_docx_xml_parity_with_reference():
     assert r3_tc.find(".//w:shd", NS) is None
     assert r3_tc.find(".//w:r/w:rPr/w:b", NS) is not None
 
-    # Replaced Result cell preserves sz=20 (10pt)
+    # Replaced Result cell preserves sz=20 (10pt) and uses numbered See Note 1/2 when 2+ Notes exist
     r76_tcs = rows[76].findall("w:tc", NS)
     assert _text(r76_tcs[0]) == "16.g"
-    assert _text(r76_tcs[2]) == "See Note"
+    assert _text(r76_tcs[2]) == "See Note 1"
     assert r76_tcs[2].find(".//w:r/w:rPr/w:sz", NS).get(f"{{{W}}}val") == "20"
 
-    # Combinable Pass (See Note) & Fail (See Note) exported cleanly with sz=20
+    # Combinable Pass (See Note 2) & Fail (See Note 2) exported cleanly with sz=20
     r92_tcs = rows[92].findall("w:tc", NS)
     assert _text(r92_tcs[0]) == "19.a"
-    assert _text(r92_tcs[2]) == "Pass (See Note)"
+    assert _text(r92_tcs[2]) == "Pass (See Note 2)"
     assert r92_tcs[2].find(".//w:r/w:rPr/w:sz", NS).get(f"{{{W}}}val") == "20"
     r96_tcs = rows[96].findall("w:tc", NS)
     assert _text(r96_tcs[0]) == "19.b"
-    assert _text(r96_tcs[2]) == "Fail (See Note)"
+    assert _text(r96_tcs[2]) == "Fail (See Note 2)"
 
-    # Bottom Note paragraphs include reflector report + split artwork note with jc="both" & line="240"
+    # Bottom Note paragraphs: Note: + 1.<tab>Reflector... + (Report...) + 2.<tab>Only artwork...
     note_ps = children[tbl_idx + 1 :]
-    assert len(note_ps) == 3
-    assert _text(note_ps[0]) == "Note: Reflector test reports were submitted by clients at time of testing; "
-    assert _text(note_ps[1]) == "(Report No.: 1061.22565, Date: MAY. 15, 2026, Issued by: ACT lab)."
-    assert _text(note_ps[2]) == "Only artwork of instructions and labels was provided."
+    assert len(note_ps) == 4
+    assert _text(note_ps[0]) == "Note:"
+    assert _text(note_ps[1]) == "1.Reflector test reports were submitted by clients at time of testing; "
+    assert note_ps[1].find(".//w:tab", NS) is not None
+    assert _text(note_ps[2]) == "(Report No.: 1061.22565, Date: MAY. 15, 2026, Issued by: ACT lab)."
+    assert _text(note_ps[3]) == "2.Only artwork of instructions and labels was provided."
+    assert note_ps[3].find(".//w:tab", NS) is not None
     for np in note_ps:
         assert np.find("w:pPr/w:jc", NS).get(f"{{{W}}}val") == "both"
         assert np.find("w:pPr/w:spacing", NS).get(f"{{{W}}}line") == "240"

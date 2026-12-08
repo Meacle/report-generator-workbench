@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from lxml import etree
 
-from app.engine import build_note_paragraphs, build_sample_description_lines, format_clause_result
+from app.engine import build_note_items, build_note_paragraphs, build_sample_description_lines, format_clause_result
 from app.schema_loader import BASE_DIR
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -39,10 +39,23 @@ def _set_paragraph_text_preserving_style(p: etree._Element, text: str) -> None:
     new_run = etree.SubElement(p, f"{{{W}}}r")
     if template_rpr is not None:
         new_run.append(template_rpr)
-    t_el = etree.SubElement(new_run, f"{{{W}}}t")
-    if text.startswith(" ") or text.endswith(" "):
-        t_el.set(f"{{{XML_NS}}}space", "preserve")
-    t_el.text = text
+
+    # Support tab separator (e.g. `1.\tReflector...`) using genuine Word <w:tab/>
+    if "\t" in text:
+        parts = text.split("\t")
+        for idx, part in enumerate(parts):
+            if part:
+                t_el = etree.SubElement(new_run, f"{{{W}}}t")
+                if part.startswith(" ") or part.endswith(" "):
+                    t_el.set(f"{{{XML_NS}}}space", "preserve")
+                t_el.text = part
+            if idx < len(parts) - 1:
+                etree.SubElement(new_run, f"{{{W}}}tab")
+    else:
+        t_el = etree.SubElement(new_run, f"{{{W}}}t")
+        if text.startswith(" ") or text.endswith(" "):
+            t_el.set(f"{{{XML_NS}}}space", "preserve")
+        t_el.text = text
 
 
 def sanitize_filename_token(raw: str) -> str:
@@ -76,7 +89,9 @@ def export_report_docx(
     section_no = str(report_data.get("section_no") or schema.get("default_section_no", "1")).strip().rstrip(".")
 
     desc_lines = build_sample_description_lines(sample, schema)
+    note_items = build_note_items(sample)
     note_lines = build_note_paragraphs(sample)
+    note_count = len(note_items)
 
     with zipfile.ZipFile(master_path, "r") as zin:
         doc_xml = etree.fromstring(zin.read("word/document.xml"))
@@ -136,7 +151,11 @@ def export_report_docx(
                 continue
             clause_key = row_spec["clause"]
             raw_val = clause_results.get(clause_key)
-            val = format_clause_result(raw_val, default=str(row_spec.get("default_result", "")))
+            val = format_clause_result(
+                raw_val,
+                default=str(row_spec.get("default_result", "")),
+                note_count=note_count,
+            )
 
             result_tc = tcs[2]
             result_p = result_tc.find("w:p", NS)

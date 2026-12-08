@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from app.db import ReportDB
 from app.docx_exporter import export_report_docx
 from app.engine import (
+    build_note_items,
     build_note_paragraphs,
     build_sample_description_lines,
     evaluate_linkage,
@@ -81,6 +82,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             clauses[clause_key] = {
                 "result": info["result"],
                 "see_note": bool(info.get("see_note", False)),
+                "note_ref": info.get("note_ref"),
                 "auto": info["auto"],
                 "linked": info["linked"],
                 "reason": info["reason"],
@@ -111,6 +113,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail=f"Standard not found: {payload.standard_id}")
 
         desc_lines = build_sample_description_lines(payload.sample, schema)
+        note_items = build_note_items(payload.sample)
         note_lines = build_note_paragraphs(payload.sample)
         linkage = evaluate_linkage(payload.sample, schema)
         suggested_type = suggest_bike_type(payload.sample.get("max_saddle_height"))
@@ -120,6 +123,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
         return {
             "section_heading": heading,
             "description_lines": desc_lines,
+            "note_items": note_items,
             "note_paragraphs": note_lines,
             "linkage": linkage,
             "suggested_bike_type": suggested_type,
