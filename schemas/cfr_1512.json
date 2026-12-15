@@ -1426,5 +1426,8 @@
       "group": "19 Instructions And Labeling",
       "default_result": "-"
     }
-  ]
+  ],
+  "short_code": "16CFR1512",
+  "engine_mode": "cfr_1512",
+  "builtin": true
 }

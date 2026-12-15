@@ -65,5 +65,27 @@ report-generator-workbench/
 │   └── vendor/             # 离线 Vue 3、Tailwind、scrub-engine.js
 ├── tests/                  # 后端单元测试与 API 集成测试
 ├── requirements.txt
+├── VERSION
+├── CHANGELOG.md
+├── update_config.json
 └── start.bat
 ```
+
+---
+
+## 如何在家发版（触发公司电脑一键热更新）
+
+工作台内置**零 Git 依赖 ZIP 热更新引擎**，同事电脑无需安装 Git、无需配置 Token。你在家完成新功能或修复后，只需 3 步发版：
+
+1. **修改版本号与更新日志**：
+   - 将根目录 [VERSION](VERSION) 改为更高的语义化版本号（例如从 `2.0.0` 改为 `2.1.0`）。
+   - 在 [CHANGELOG.md](CHANGELOG.md) 顶部补充本次更新说明。
+2. **推送至 GitHub `main` 分支**：
+   ```bash
+   git add -A
+   git commit -m "release: v2.1.0"
+   git push origin main
+   ```
+3. **同事端一键更新**：
+   - 公司电脑打开工作台 2 秒后会自动检测到新版本，顶栏版本号旁亮起“有新版本 v2.1.0”提示；点击后选择 **“一键更新并重启”** 即可自动完成源码增量覆盖、依赖同步与服务无感重启。
+   - **数据安全保障**：更新过程绝对保护 `data/`（本地数据库、历史记录与 API Key）、`reference/`、`venv/`、`update_config.json`，且仅增量覆盖同名内置文件，**绝不会删除同事通过 AI 向导导入的自定义标准**。

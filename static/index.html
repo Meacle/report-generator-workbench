@@ -82,8 +82,8 @@
       </div>
 
       <div class="p-3 border-t text-xs flex items-center justify-between" style="border-color: var(--border-hairline); color: var(--text-muted);">
-        <span>Schema 驱动架构</span>
-        <span class="mono">v1.0 · :8002</span>
+        <span>Schema 驱动多标准平台</span>
+        <span class="mono">v{{ appVersion }} · :8002</span>
       </div>
     </aside>
 
@@ -102,17 +102,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>
           </button>
 
-          <!-- Standard Selector -->
-          <div class="flex items-center gap-2">
-            <select v-model="selectedStandardId" class="field-select mono" style="width: 196px; font-weight: 500;" aria-label="测试标准">
-              <option v-for="std in standards" :key="std.schema_id" :value="std.schema_id">
-                {{ std.name }}
-              </option>
-            </select>
-          </div>
-
-          <div style="width: 1px; height: 20px; background: var(--border-hairline);"></div>
-
           <!-- Report No. / Model / Section No. -->
           <div class="flex items-center gap-2">
             <input
@@ -120,28 +109,52 @@
               type="text"
               class="field-input mono"
               style="width: 196px;"
-              placeholder="报告号 (如 CZHL261001774101BC)"
+              placeholder="报告号 (如 CZHL260901560801SP)"
               @input="scheduleAutosave"
             />
             <input
               v-model="sampleModel"
               type="text"
               class="field-input"
-              style="width: 156px;"
+              style="width: 146px;"
               placeholder="样品型号 / SKU"
               @input="scheduleAutosave"
             />
-            <div class="flex items-center gap-1.5" title="报告大项序号">
+            <div v-if="standardsData.length === 1" class="flex items-center gap-1.5" title="报告大项序号">
               <span class="text-xs whitespace-nowrap" style="color: var(--text-muted);">序号</span>
               <input
                 v-model="sectionNo"
                 type="text"
                 class="field-input mono text-center"
-                style="width: 44px; padding: 0 4px;"
+                style="width: 42px; padding: 0 4px;"
                 @input="onSampleOrMetaChanged(false)"
               />
             </div>
           </div>
+
+          <div style="width: 1px; height: 20px; background: var(--border-hairline);"></div>
+
+          <button class="btn btn-sm" @click="openStandardsModal('library')" title="管理标准库或 AI 导入新标准">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>标准库 / AI 导入</span>
+          </button>
+
+          <button class="btn btn-sm btn-ghost" @click="openApiModal" title="配置 OpenAI 兼容 API（离线出单无需配置）">
+            <span class="status-dot" :class="activeApiPreset ? 'exported' : 'draft'" :style="!activeApiPreset ? 'background:var(--text-muted)' : ''"></span>
+            <span>API 设置</span>
+          </button>
+
+          <button
+            class="version-pill"
+            :class="{ 'has-update': updateInfo.has_update }"
+            @click="openUpdateModal"
+            :title="updateInfo.has_update ? `发现新版本 v${updateInfo.latest_version}，点击更新` : '检查工作台更新'"
+          >
+            <span v-if="updateInfo.has_update" class="update-dot"></span>
+            <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span v-if="updateInfo.has_update">有新版本 v{{ updateInfo.latest_version }}</span>
+            <span v-else>v{{ appVersion }}</span>
+          </button>
         </div>
 
         <div class="topbar-right">
@@ -150,6 +163,16 @@
             <span v-else-if="saveState === 'saved'">已保存 {{ lastSavedAt }}</span>
             <span v-else>就绪</span>
           </div>
+
+          <label
+            v-if="standardsData.length > 1"
+            class="flex items-center gap-1.5 text-xs cursor-pointer select-none"
+            style="color: var(--text-secondary);"
+            title="默认各标准间保留 1 个空段落自然衔接；勾选后每个标准强制另起一页"
+          >
+            <input type="checkbox" v-model="pageBreakBetween" />
+            <span>每标准分页</span>
+          </label>
 
           <a href="/launch" class="btn btn-ghost btn-sm" title="浏览启动导览页">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
@@ -163,10 +186,74 @@
 
           <button class="btn btn-primary" :disabled="exporting || !currentReport" @click="exportDocx">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>{{ exporting ? '正在导出...' : '导出 Word (.docx)' }}</span>
+            <span>{{ exporting ? '正在导出...' : (standardsData.length > 1 ? '组合导出 Word' : '导出 Word (.docx)') }}</span>
           </button>
         </div>
       </header>
+
+      <!-- Multi-Standard Queue & Sliding Pill Bar -->
+      <div class="queue-bar" v-if="standardsData.length > 0">
+        <div class="pill-track">
+          <div
+            v-for="(entry, idx) in standardsData"
+            :key="entry.standard_id + '-' + idx"
+            class="std-pill"
+            :class="{ active: activeStdIndex === idx, 'drag-over': dragOverIdx === idx }"
+            draggable="true"
+            @click="switchActiveStandard(idx)"
+            @dragstart="onPillDragStart(idx)"
+            @dragover.prevent="dragOverIdx = idx"
+            @dragleave="dragOverIdx === idx && (dragOverIdx = -1)"
+            @drop.prevent="onPillDrop(idx)"
+            @dragend="dragFromIdx = -1; dragOverIdx = -1"
+            title="点击切换录入；拖拽调整报告中的先后顺序"
+          >
+            <span class="std-pill-idx">{{ standardsData.length > 1 ? (idx + 1) : (sectionNo || '1') }}</span>
+            <span>{{ getStandardDisplayName(entry.standard_id) }}</span>
+            <button
+              v-if="standardsData.length > 1"
+              type="button"
+              class="std-pill-x"
+              @click.stop="removeStandardFromQueue(idx)"
+              title="从当前报告移除此标准"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Add / Switch standard selector -->
+          <select
+            v-model="addStandardPick"
+            class="field-select"
+            style="width: auto; min-width: 158px; height: 32px; font-size: 12px;"
+            @change="addStandardToQueue"
+          >
+            <option value="">+ 组合添加标准...</option>
+            <option v-for="std in standards" :key="std.schema_id" :value="std.schema_id">
+              {{ std.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            v-if="standardsData.length > 1"
+            class="btn btn-sm"
+            @click="syncCommonParams"
+            title="将当前标准的通用头部参数（如样品数、精度/使用等级、最大体重等）一键同步到其余已选标准"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>同步通用参数</span>
+          </button>
+          <button
+            class="btn btn-sm btn-ghost"
+            @click="openStandardsModal('import')"
+            title="上传参考报告 + Datasheet 导入新标准"
+          >
+            <span>+ AI 导入新标准</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Main Scrollable Content -->
       <main class="workspace-scroll" v-if="schema && sample">
@@ -188,7 +275,7 @@
                 </div>
               </div>
 
-              <div class="panel-body">
+              <div class="panel-body" v-if="(schema.engine_mode || 'cfr_1512') === 'cfr_1512'">
                 <!-- Row 1: Saddle Height + Bike Type + Speed -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
@@ -662,6 +749,119 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Generic Schema-Driven Form (EN ISO 20957-1, 20957-4, and all AI-imported standards) -->
+              <div class="panel-body" v-else>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div v-for="field in (schema.header_fields || [])" :key="field.key">
+                    <label class="field-label">
+                      {{ field.label }}
+                      <span v-if="field.optional" class="text-xs ml-1" style="color: var(--text-muted);">(留空自动不输出)</span>
+                    </label>
+                    <div v-if="field.type === 'select' && field.options && field.options.length <= 4" class="seg-group w-full">
+                      <button
+                        v-for="opt in field.options"
+                        :key="opt"
+                        type="button"
+                        class="seg-btn flex-1"
+                        :class="{ active: sample[field.key] === opt }"
+                        @click="setField(field.key, opt, true)"
+                      >{{ opt }}</button>
+                    </div>
+                    <select
+                      v-else-if="field.type === 'select'"
+                      v-model="sample[field.key]"
+                      class="field-select"
+                      @change="onSampleOrMetaChanged(true)"
+                    >
+                      <option v-for="opt in (field.options || [])" :key="opt" :value="opt">{{ opt }}</option>
+                    </select>
+                    <input
+                      v-else
+                      v-model="sample[field.key]"
+                      type="text"
+                      class="field-input"
+                      :placeholder="field.optional ? '选填，留空不输出该行' : field.default"
+                      @input="onSampleOrMetaChanged(false)"
+                    />
+                  </div>
+                </div>
+
+                <!-- Feature Switches for Smart Linkage -->
+                <div v-if="(schema.feature_switches || []).length > 0" class="form-section-divider">
+                  <div class="section-subhead">
+                    <span>产品结构特性开关（自动联动 N/A 条款）</span>
+                  </div>
+                  <div class="space-y-3">
+                    <div
+                      v-for="sw in schema.feature_switches.filter(s => s.type === 'select')"
+                      :key="sw.key"
+                      class="flex flex-wrap items-center gap-3"
+                    >
+                      <span class="text-xs font-medium" style="color: var(--text-secondary);">{{ sw.label }}</span>
+                      <div class="seg-group">
+                        <button
+                          v-for="opt in (sw.options || [])"
+                          :key="opt.value"
+                          type="button"
+                          class="seg-btn"
+                          :class="{ active: sample[sw.key] === opt.value }"
+                          @click="setField(sw.key, opt.value, true)"
+                        >{{ opt.label }}</button>
+                      </div>
+                    </div>
+
+                    <div v-if="schema.feature_switches.some(s => s.type === 'bool')" class="flex flex-wrap gap-2">
+                      <div
+                        v-for="sw in schema.feature_switches.filter(s => s.type === 'bool')"
+                        :key="sw.key"
+                        class="check-chip"
+                        :class="{ checked: Boolean(sample[sw.key]) }"
+                        @click="toggleBool(sw.key, true)"
+                      >
+                        <span class="box-tick">
+                          <svg v-if="sample[sw.key]" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <span>{{ sw.label }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Split Artwork Checkboxes (per-standard artwork_options) -->
+                <div v-if="(schema.artwork_options || []).length > 0" class="artwork-group">
+                  <div>
+                    <div class="text-xs font-medium" style="color: var(--text-primary);">仅提供图稿 Artwork（勾选即并入表底 Note 并联动 See Note）</div>
+                    <div class="text-xs mt-0.5" style="color: var(--text-muted);">未勾选时自动省略表底图稿备注</div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div
+                      v-for="art in schema.artwork_options"
+                      :key="art.key"
+                      class="check-chip"
+                      :class="{ checked: sample.artwork && sample.artwork[art.key] }"
+                      @click="toggleArtwork(art.key, true)"
+                    >
+                      <span class="box-tick">
+                        <svg v-if="sample.artwork && sample.artwork[art.key]" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                      </span>
+                      <span>{{ art.label }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Additional Notes -->
+                <div class="mt-4">
+                  <label class="field-label">表底附加备注 (Additional Notes，多行将自动编号为 Note 1/2/3)</label>
+                  <input
+                    v-model="sample.additional_notes"
+                    type="text"
+                    class="field-input"
+                    placeholder="选填，将附在表底 Note 区域"
+                    @input="onSampleOrMetaChanged(false)"
+                  />
+                </div>
+              </div>
             </div>
 
             <!-- Right: Sticky Live Paper-Faithful Word Preview Card -->
@@ -679,17 +879,28 @@
 
               <div class="panel-body" style="padding: 16px;">
                 <div class="word-paper">
-                  <div class="word-heading-details">Details of Sample Description:</div>
-                  <div
-                    v-for="(line, idx) in preview.description_lines"
-                    :key="'dl-' + idx"
-                    class="word-desc-line"
-                    :class="{ 'line-flashed': flashedPreviewLines.has(idx) }"
-                  >{{ line }}</div>
+                  <template v-if="preview.header_position === 'before_title'">
+                    <div class="word-heading-details">Details of Sample Description:</div>
+                    <div
+                      v-for="(line, idx) in preview.description_lines"
+                      :key="'dl-' + idx"
+                      class="word-desc-line"
+                      :class="{ 'line-flashed': flashedPreviewLines.has(idx) }"
+                    >{{ line }}</div>
+                    <div class="word-section-title">{{ preview.section_heading }}</div>
+                  </template>
+                  <template v-else>
+                    <div class="word-section-title" style="margin-top: 0;">{{ preview.section_heading }}</div>
+                    <ol class="word-alpha-list">
+                      <li
+                        v-for="(line, idx) in preview.description_lines"
+                        :key="'al-' + idx"
+                        :class="{ 'line-flashed': flashedPreviewLines.has(idx) }"
+                      >{{ line }}</li>
+                    </ol>
+                  </template>
 
-                  <div class="word-section-title">{{ preview.section_heading }}</div>
-
-                  <!-- Compact faithful header snapshot of the 100-row table -->
+                  <!-- Compact faithful header snapshot of the clause table -->
                   <div class="word-mini-table-bar">
                     <div class="word-mini-header">
                       <div>Clause</div>
@@ -697,9 +908,9 @@
                       <div>Result</div>
                     </div>
                     <div class="word-mini-row">
-                      <div class="mono">1..20</div>
-                      <div>共 100 行母版 XML 表格（79 项判定 + 16 大类 + 4 说明）</div>
-                      <div class="mono">{{ ratingStats.Pass }}P / {{ ratingStats.NA }}NA</div>
+                      <div class="mono">{{ scorableCount }} 项</div>
+                      <div>母版 XML 表格（{{ scorableCount }} 项可判定 · {{ schema.see_note_format || '{base} ({note})' }}）</div>
+                      <div class="mono">{{ ratingStats.Pass }}P / {{ (ratingStats.NA || 0) + (ratingStats['N/A'] || 0) }}NA</div>
                     </div>
                   </div>
 
@@ -755,7 +966,7 @@
                 <!-- Live Tally -->
                 <div class="hidden lg:flex items-center gap-3 text-xs mono" style="color: var(--text-muted);">
                   <span style="color: var(--sem-pass);">Pass {{ ratingStats.Pass }}</span>
-                  <span>NA {{ ratingStats.NA }}</span>
+                  <span>{{ naRatingToken }} {{ ratingStats[naRatingToken] || 0 }}</span>
                   <span v-if="ratingStats['See Note'] > 0" style="color: var(--sem-note);">See Note {{ ratingStats['See Note'] }}</span>
                   <span v-if="ratingStats.Fail > 0" style="color: var(--sem-fail);">Fail {{ ratingStats.Fail }}</span>
                   <span v-if="ratingStats['N/C'] > 0" style="color: var(--sem-nc);">N/C {{ ratingStats['N/C'] }}</span>
@@ -856,8 +1067,13 @@
                     </div>
                   </div>
 
+                  <!-- Readonly 2-col merged row (e.g. 5.1 General) has no Result cell -->
+                  <div v-if="row.row_type === 'readonly'" class="clause-rating-col flex justify-end">
+                    <span class="readonly-badge">合并只读行（原表无 Result 格）</span>
+                  </div>
+
                   <!-- oil-ui Unified Rating Segmented Tray + Independent Single-Line See Note Toggle -->
-                  <div class="clause-rating-col flex justify-end">
+                  <div v-else class="clause-rating-col flex justify-end">
                     <div class="rating-cluster">
                       <div class="ds-seg-tray">
                         <button
@@ -939,6 +1155,448 @@
       <div v-for="t in toasts" :key="t.id" class="toast-item">
         <span class="status-dot" :class="t.kind === 'error' ? '' : 'exported'" :style="t.kind === 'error' ? 'background:var(--sem-fail)' : (t.kind === 'info' ? 'background:var(--accent)' : '')"></span>
         <span>{{ t.message }}</span>
+      </div>
+    </div>
+
+    <!-- Modal 1: OpenAI-Compatible API Settings -->
+    <div v-if="apiModalOpen" class="modal-backdrop" @click.self="apiModalOpen = false">
+      <div class="modal-panel" style="max-width: 720px;">
+        <div class="modal-head">
+          <div class="panel-title">OpenAI 兼容 API 设置（仅用于 AI 导入新标准）</div>
+          <button class="btn btn-ghost btn-xs-icon" @click="apiModalOpen = false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Saved Presets List -->
+            <div class="md:col-span-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">配置预设</span>
+                <button class="btn btn-sm" @click="newApiPresetForm">+ 新建</button>
+              </div>
+              <div v-if="apiPresets.length === 0" class="text-xs py-4 text-center" style="color: var(--text-muted);">
+                未保存预设（离线出单不受影响）
+              </div>
+              <div
+                v-for="p in apiPresets"
+                :key="p.id"
+                class="scan-card cursor-pointer"
+                :class="{ selected: apiForm.id === p.id }"
+                @click="editApiPreset(p)"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="status-dot" :class="p.is_active ? 'exported' : ''" :style="!p.is_active ? 'background:var(--text-muted)' : ''"></span>
+                    <span class="text-xs font-medium truncate">{{ p.name }}</span>
+                  </div>
+                  <button class="btn btn-ghost btn-xs-icon" @click.stop="deleteApiPresetItem(p.id)" title="删除预设">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  </button>
+                </div>
+                <div class="mono text-xs truncate mt-1" style="color: var(--text-muted); font-size: 11px;">{{ p.model || '未选模型' }}</div>
+              </div>
+            </div>
+
+            <!-- Preset Editor -->
+            <div class="md:col-span-8 space-y-3">
+              <div>
+                <label class="field-label">预设名称</label>
+                <input v-model="apiForm.name" type="text" class="field-input" placeholder="如：公司中转站 / 本地 Ollama" />
+              </div>
+              <div>
+                <label class="field-label">Base URL</label>
+                <input v-model="apiForm.base_url" type="text" class="field-input mono" placeholder="https://api.openai.com/v1" />
+              </div>
+              <div>
+                <label class="field-label">API Key</label>
+                <input v-model="apiForm.api_key" type="password" class="field-input mono" placeholder="sk-...（本地模型可留空）" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="field-label" style="margin-bottom: 0;">模型 ID</label>
+                  <button class="btn btn-sm" :disabled="apiLoadingModels" @click="refreshApiModels">
+                    {{ apiLoadingModels ? '拉取中...' : '刷新模型 (/v1/models)' }}
+                  </button>
+                </div>
+                <input v-model="apiForm.model" type="text" class="field-input mono" placeholder="如 gpt-4o-mini / deepseek-chat / qwen2.5:14b" />
+                <div v-if="apiModelList.length > 0" class="mt-2 space-y-1.5">
+                  <input v-model="apiModelSearch" type="text" class="field-input" style="height: 28px; font-size: 12px;" placeholder="搜索过滤拉取到的模型..." />
+                  <div class="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-lg" style="background: var(--bg-input); border: 1px solid var(--border-hairline);">
+                    <button
+                      v-for="m in filteredApiModels"
+                      :key="m"
+                      type="button"
+                      class="btn btn-sm mono"
+                      :class="{ 'btn-primary': apiForm.model === m }"
+                      @click="apiForm.model = m"
+                    >{{ m }}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" :disabled="apiTesting || !apiForm.base_url || !apiForm.model" @click="testApiPreset">
+            {{ apiTesting ? '测试中...' : '测试连通性' }}
+          </button>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-ghost" @click="apiModalOpen = false">取消</button>
+            <button class="btn btn-primary" :disabled="!apiForm.name || !apiForm.base_url" @click="saveApiPresetForm">保存并启用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Standards Library & 4-Step AI Import Wizard -->
+    <div v-if="stdModalOpen" class="modal-backdrop" @click.self="stdModalOpen = false">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div class="flex items-center gap-3">
+            <div class="seg-group">
+              <button type="button" class="seg-btn" :class="{ active: stdModalTab === 'library' }" @click="stdModalTab = 'library'">已入库标准库 ({{ standards.length }})</button>
+              <button type="button" class="seg-btn" :class="{ active: stdModalTab === 'import' }" @click="stdModalTab = 'import'">+ AI 导入新标准向导</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-xs-icon" @click="stdModalOpen = false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Tab A: Standards Library Management -->
+        <div class="modal-body" v-if="stdModalTab === 'library' && !editingSchema">
+          <div class="space-y-2.5">
+            <div v-for="std in standards" :key="std.schema_id" class="scan-card flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-sm">{{ std.name }}</span>
+                  <span class="mono text-xs px-1.5 py-0.5 rounded" style="background: var(--bg-raised); color: var(--text-secondary);">{{ std.short_code }}</span>
+                  <span v-if="std.builtin" class="text-xs px-1.5 py-0.5 rounded" style="background: var(--accent-soft); color: var(--accent);">内置</span>
+                </div>
+                <div class="text-xs mt-1 truncate" style="color: var(--text-muted);">{{ std.full_title }} · {{ std.scorable_count }} 项可判定</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button class="btn btn-sm" @click="openSchemaEditor(std.schema_id)">编辑</button>
+                <button class="btn btn-sm" @click="duplicateStandardItem(std.schema_id)">复制</button>
+                <button v-if="std.schema_id !== 'cfr_1512'" class="btn btn-sm btn-ghost" @click="deleteStandardItem(std.schema_id)">删除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Schema Editor (shared by Library Edit & Wizard Step 4) -->
+        <div class="modal-body" v-else-if="editingSchema">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-sm font-semibold">标准 Schema 校对与编辑：{{ editingSchema.code }}</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-muted);">{{ editingSchemaNotice || '可直接微调标准名、判定枚举、头部字段与条款中文提示，保存后即时生效。' }}</div>
+            </div>
+            <button v-if="stdModalTab === 'library'" class="btn btn-sm" @click="editingSchema = null">返回列表</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <div>
+              <label class="field-label">显示名称</label>
+              <input v-model="editingSchema.name" type="text" class="field-input" />
+            </div>
+            <div>
+              <label class="field-label">组合文件名简码</label>
+              <input v-model="editingSchema.short_code" type="text" class="field-input mono" />
+            </div>
+            <div>
+              <label class="field-label">See Note 拼接格式</label>
+              <select v-model="editingSchema.see_note_format" class="field-select mono">
+                <option value="{base}({note})">{base}({note}) — 如 Pass(See Note)</option>
+                <option value="{base} ({note})">{base} ({note}) — 如 Pass (See Note)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="field-label">报告完整标题（不含序号）</label>
+            <input v-model="editingSchema.full_title" type="text" class="field-input" />
+          </div>
+
+          <div v-if="(editingSchema.header_fields || []).length > 0" class="mb-4">
+            <div class="text-xs font-medium mb-2" style="color: var(--text-secondary);">头部参数字段 ({{ editingSchema.header_fields.length }})</div>
+            <div class="space-y-2">
+              <div v-for="(hf, hi) in editingSchema.header_fields" :key="hi" class="grid grid-cols-12 gap-2 items-center">
+                <input v-model="hf.label" type="text" class="field-input col-span-4" placeholder="中文标签" />
+                <input v-model="hf.template" type="text" class="field-input mono col-span-5" placeholder="英文模板含 {value}" />
+                <input v-model="hf.default" type="text" class="field-input col-span-2" placeholder="默认值" />
+                <button class="btn btn-ghost btn-xs-icon col-span-1" @click="editingSchema.header_fields.splice(hi, 1)" title="删除字段">×</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-medium mb-2" style="color: var(--text-secondary);">条款列表校对 ({{ (editingSchema.rows || []).length }} 行)</div>
+            <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+              <div v-for="(row, ri) in editingSchema.rows" :key="ri" class="grid grid-cols-12 gap-2 items-center text-xs">
+                <span class="mono col-span-2 truncate">{{ row.clause || '[' + row.row_type + ']' }}</span>
+                <input v-model="row.description" type="text" class="field-input col-span-5" style="height: 28px; font-size: 12px;" />
+                <input v-model="row.cn_hint" type="text" class="field-input col-span-3" style="height: 28px; font-size: 12px;" placeholder="中文提示" />
+                <span class="mono col-span-2 text-right" style="color: var(--text-muted);">{{ row.row_type }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab B: 4-Step AI Import Wizard -->
+        <div class="modal-body" v-else>
+          <div class="wizard-stepper">
+            <div class="step-chip" :class="{ active: wizard.step === 1, done: wizard.step > 1 }"><span class="step-num">1</span><span>上传参考报告</span></div>
+            <div class="step-chip" :class="{ active: wizard.step === 2, done: wizard.step > 2 }"><span class="step-num">2</span><span>绑定 Datasheet</span></div>
+            <div class="step-chip" :class="{ active: wizard.step === 3, done: wizard.step > 3 }"><span class="step-num">3</span><span>切片与解析</span></div>
+            <div class="step-chip" :class="{ active: wizard.step === 4 }"><span class="step-num">4</span><span>校对入库</span></div>
+          </div>
+
+          <!-- Step 1: Upload Reference .docx & Split -->
+          <div v-if="wizard.step === 1" class="space-y-4">
+            <label class="drop-zone block">
+              <input type="file" accept=".docx" class="hidden" @change="onWizardRefFileChange" />
+              <div class="text-sm font-medium">{{ wizard.scanning ? '正在确定性扫描 XML 标准区块...' : '点击选择历史参考报告（必填 .docx）' }}</div>
+              <div class="text-xs mt-1" style="color: var(--text-muted);">自动识别 Test Results 下的单标准或多标准合订报告（如 20957-1 + 20957-4），彼此独立切片建库</div>
+            </label>
+
+            <div v-if="wizard.blocks.length > 0" class="space-y-2.5">
+              <div class="text-xs font-medium" style="color: var(--text-secondary);">已从 {{ wizard.refFilename }} 识别出 {{ wizard.blocks.length }} 个独立标准区块（勾选要导入的标准）：</div>
+              <div
+                v-for="blk in wizard.blocks"
+                :key="blk.block_index"
+                class="scan-card cursor-pointer"
+                :class="{ selected: blk.selected }"
+                @click="blk.selected = !blk.selected"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="box-tick" :style="blk.selected ? 'background:var(--accent);border-color:var(--accent);color:#fff' : ''">
+                      <svg v-if="blk.selected" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="font-medium text-sm">{{ blk.code }}</span>
+                    <span class="mono text-xs px-1.5 py-0.5 rounded" style="background: var(--bg-raised);">{{ blk.scorable_count }} 条款 · {{ blk.ratings.join('/') }}</span>
+                  </div>
+                  <span class="mono text-xs" style="color: var(--text-muted);">ID: {{ blk.suggested_id }}</span>
+                </div>
+                <div class="text-xs mt-1 truncate" style="color: var(--text-muted);">{{ blk.full_title }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Optional Datasheet per selected block -->
+          <div v-if="wizard.step === 2" class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs" style="color: var(--text-secondary);">可为每个标准选填绑定 Datasheet（支持 .docx / 老版 .doc 自动转换 / .pdf），不传也可直接继续：</span>
+              <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+                <input type="checkbox" v-model="wizard.useLlm" />
+                <span>{{ activeApiPreset ? '启用 AI 补全 (' + activeApiPreset.model + ')' : '未配 API（自动走本地提取兜底）' }}</span>
+              </label>
+            </div>
+            <div v-for="blk in selectedWizardBlocks" :key="blk.block_index" class="scan-card space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-medium text-sm">{{ blk.code }}</span>
+                <input v-model="blk.suggested_id" type="text" class="field-input mono" style="width: 220px; height: 28px; font-size: 12px;" placeholder="标准 ID" />
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <input type="file" accept=".docx,.doc,.pdf" class="text-xs" @change="e => onWizardDatasheetChange(blk, e)" />
+                <span class="text-xs" style="color: var(--text-muted);">{{ blk.datasheetFile ? blk.datasheetFile.name : '未绑定（可选）' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Progress -->
+          <div v-if="wizard.step === 3" class="py-10 text-center space-y-3">
+            <div class="text-sm font-medium">{{ wizard.progressText }}</div>
+            <div class="progress-track mx-auto" style="width: 320px;">
+              <div class="progress-fill" :style="{ width: wizard.progressPct + '%' }"></div>
+            </div>
+            <div class="text-xs" style="color: var(--text-muted);">确定性 XML 切片保证原报告列宽、边框与编号样式 100% 锁定</div>
+          </div>
+
+          <!-- Step 4: Review generated schemas before saving -->
+          <div v-if="wizard.step === 4" class="space-y-3">
+            <div v-if="wizard.generated.length > 1" class="flex flex-wrap gap-2">
+              <button
+                v-for="(g, gi) in wizard.generated"
+                :key="gi"
+                type="button"
+                class="btn btn-sm"
+                :class="{ 'btn-primary': wizard.reviewIdx === gi }"
+                @click="wizard.reviewIdx = gi"
+              >{{ g.schema.code }} ({{ g.mode === 'llm' ? 'AI' : '本地' }})</button>
+            </div>
+            <div v-if="currentWizardGenerated" class="space-y-3">
+              <div class="hint-banner" style="margin-top: 0;">
+                <span>{{ currentWizardGenerated.detail }} · {{ currentWizardGenerated.datasheet_status }} · XML 母版 {{ currentWizardGenerated.master_bytes }} B</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="field-label">显示名称</label>
+                  <input v-model="currentWizardGenerated.schema.name" type="text" class="field-input" />
+                </div>
+                <div>
+                  <label class="field-label">组合简码</label>
+                  <input v-model="currentWizardGenerated.schema.short_code" type="text" class="field-input mono" />
+                </div>
+                <div>
+                  <label class="field-label">See Note 格式</label>
+                  <select v-model="currentWizardGenerated.schema.see_note_format" class="field-select mono">
+                    <option value="{base}({note})">{base}({note})</option>
+                    <option value="{base} ({note})">{base} ({note})</option>
+                  </select>
+                </div>
+              </div>
+              <div class="text-xs" style="color: var(--text-muted);">
+                已解析 {{ (currentWizardGenerated.schema.header_fields || []).length }} 个头部参数、{{ (currentWizardGenerated.schema.rows || []).filter(r => r.row_type === 'clause').length }} 条可判定条款（入库后可在标准库随时二次编辑）。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-foot" v-if="editingSchema">
+          <span class="text-xs" style="color: var(--text-muted);">ID: {{ editingSchema.schema_id }}</span>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-ghost" @click="editingSchema = null">取消</button>
+            <button class="btn btn-primary" @click="saveEditedSchema">保存标准修改</button>
+          </div>
+        </div>
+        <div class="modal-foot" v-else-if="stdModalTab === 'import'">
+          <button v-if="wizard.step > 1 && wizard.step !== 3" class="btn btn-ghost" @click="wizard.step = wizard.step === 4 ? 2 : 1">上一步</button>
+          <span v-else class="text-xs" style="color: var(--text-muted);">支持单标准与合订报告自动拆分</span>
+          <div class="flex items-center gap-2">
+            <button v-if="wizard.step === 1" class="btn btn-primary" :disabled="selectedWizardBlocks.length === 0" @click="wizard.step = 2">下一步：绑定 Datasheet</button>
+            <button v-if="wizard.step === 2" class="btn btn-primary" @click="runWizardGenerate">开始切片与解析</button>
+            <button v-if="wizard.step === 4" class="btn btn-primary" @click="saveWizardGenerated">全部保存入库 ({{ wizard.generated.length }})</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: One-Click Auto-Update (Zero-Git ZIP) -->
+    <div v-if="updateModalOpen" class="modal-backdrop" @click.self="!updateJob.running && (updateModalOpen = false)">
+      <div class="modal-panel" style="max-width: 640px;">
+        <div class="modal-head">
+          <div class="panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>检查更新与一键热更新</span>
+          </div>
+          <button v-if="!updateJob.running" class="btn btn-ghost btn-xs-icon" @click="updateModalOpen = false" title="关闭">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="modal-body space-y-4">
+          <!-- Version Strip -->
+          <div class="update-version-strip">
+            <div class="update-ver-box">
+              <span class="text-xs" style="color: var(--text-muted);">当前本地版本</span>
+              <span class="update-ver-num">v{{ appVersion }}</span>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="color: var(--text-muted);"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            <div class="update-ver-box" style="text-align: right;">
+              <span class="text-xs" style="color: var(--text-muted);">GitHub 最新版本</span>
+              <span class="update-ver-num" :style="updateInfo.has_update ? 'color: var(--accent);' : ''">
+                {{ updateChecking ? '检测中...' : ('v' + (updateInfo.latest_version || appVersion)) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Status / Error Banner -->
+          <div v-if="updateInfo.error" class="text-xs px-3 py-2 rounded-lg" style="background: var(--bg-base); border: 1px solid var(--border-hairline); color: var(--text-secondary);">
+            {{ updateInfo.error }}
+          </div>
+          <div v-else-if="updateInfo.ok && !updateInfo.has_update" class="text-xs px-3 py-2 rounded-lg flex items-center gap-2" style="background: color-mix(in srgb, var(--sem-pass) 8%, var(--bg-base)); border: 1px solid color-mix(in srgb, var(--sem-pass) 30%, transparent); color: var(--sem-pass);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>当前已是最新版本（v{{ appVersion }}）。</span>
+          </div>
+
+          <!-- Latest Commit & Changelog -->
+          <div v-if="updateInfo.commit_message" class="text-xs px-3 py-2 rounded-lg flex items-center justify-between gap-3" style="background: var(--bg-base); border: 1px solid var(--border-hairline);">
+            <span class="truncate" style="color: var(--text-primary);">最新提交：{{ updateInfo.commit_message }}</span>
+            <span class="mono shrink-0" style="color: var(--text-muted);">{{ updateInfo.commit_sha }}</span>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium" style="color: var(--text-secondary);">更新日志 (CHANGELOG)</span>
+              <span class="text-xs" style="color: var(--text-muted);">自动保护本地数据库、API Key 与自定义标准</span>
+            </div>
+            <div class="update-changelog-box">{{ updateInfo.changelog || '暂无更新说明' }}</div>
+          </div>
+
+          <!-- 4-Stage Update Progress -->
+          <div v-if="updateJob.running || updateJob.stage === 'restarting' || updateJob.stage === 'error'" class="space-y-2.5 pt-1">
+            <div class="update-pipeline">
+              <div class="update-stage-pill" :class="{ active: updateJob.step_index === 1, done: updateJob.step_index > 1 }">
+                <span class="mono">1</span><span>下载源码包</span>
+              </div>
+              <div class="update-stage-pill" :class="{ active: updateJob.step_index === 2, done: updateJob.step_index > 2 }">
+                <span class="mono">2</span><span>安全覆盖代码</span>
+              </div>
+              <div class="update-stage-pill" :class="{ active: updateJob.step_index === 3, done: updateJob.step_index > 3 }">
+                <span class="mono">3</span><span>检查依赖</span>
+              </div>
+              <div class="update-stage-pill" :class="{ active: updateJob.step_index === 4, done: updateJob.stage === 'done' }">
+                <span class="mono">4</span><span>重启服务中</span>
+              </div>
+            </div>
+            <div class="update-progress-track">
+              <div class="update-progress-fill" :style="{ width: (updateJob.percent || 0) + '%' }"></div>
+            </div>
+            <div class="text-xs" :style="updateJob.stage === 'error' ? 'color: var(--sem-fail);' : 'color: var(--text-secondary);'">
+              {{ updateJob.message }}
+            </div>
+          </div>
+
+          <!-- Repo Settings Collapsible -->
+          <div class="pt-2 border-t" style="border-color: var(--border-hairline);">
+            <button
+              type="button"
+              class="text-xs flex items-center gap-1.5 cursor-pointer"
+              style="background: none; border: none; padding: 0; color: var(--text-muted);"
+              :disabled="updateJob.running"
+              @click="updateConfigExpanded = !updateConfigExpanded"
+            >
+              <span>{{ updateConfigExpanded ? '收起仓库配置' : '配置 GitHub 仓库地址（公开仓库，无需 Token）' }}</span>
+              <span class="mono">{{ updateConfigForm.repo_owner }}/{{ updateConfigForm.repo_name }} ({{ updateConfigForm.branch }})</span>
+            </button>
+            <div v-if="updateConfigExpanded" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 mt-2.5">
+              <div class="md:col-span-4">
+                <label class="field-label">GitHub 用户名</label>
+                <input v-model="updateConfigForm.repo_owner" type="text" class="field-input mono" placeholder="Meacle" />
+              </div>
+              <div class="md:col-span-5">
+                <label class="field-label">仓库名</label>
+                <input v-model="updateConfigForm.repo_name" type="text" class="field-input mono" placeholder="report-generator-workbench" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="field-label">分支</label>
+                <input v-model="updateConfigForm.branch" type="text" class="field-input mono" placeholder="main" />
+              </div>
+              <div class="md:col-span-12 flex justify-end">
+                <button class="btn btn-sm" @click="saveUpdateRepoConfig">保存仓库配置</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-ghost" :disabled="updateChecking || updateJob.running" @click="checkUpdates(false)">
+            {{ updateChecking ? '正在检查...' : '立即检查更新' }}
+          </button>
+          <div class="flex items-center gap-2">
+            <button v-if="!updateJob.running" class="btn btn-ghost" @click="updateModalOpen = false">稍后再说</button>
+            <button
+              class="btn btn-primary"
+              :disabled="updateJob.running || updateChecking"
+              @click="startOneClickUpdate"
+            >
+              {{ updateJob.running ? '正在更新并重启...' : (updateInfo.has_update ? `一键更新至 v${updateInfo.latest_version} 并重启` : '重新下载并覆盖更新') }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -1,0 +1,270 @@
+{
+  "schema_id": "en_iso_20957_4_2016",
+  "code": "EN ISO 20957-4:2016",
+  "short_code": "20957-4",
+  "name": "EN ISO 20957-4:2016 (力量训练凳)",
+  "full_title": "Strength Training Benches. Part 4: Strength Training Benches, Additional Specific Safety Requirements And Test Methods (EN ISO 20957-4:2016)",
+  "engine_mode": "generic",
+  "header_position": "after_title",
+  "header_footer_line": "Test details shown as following table:",
+  "region": "EN / ISO",
+  "category": "Strength Training Benches",
+  "default_section_no": "2",
+  "master_template": "templates/en_iso_20957_4_2016_master.docx",
+  "filename_prefix": "20957-4_TestResults",
+  "builtin": true,
+  "ratings": [
+    "Pass",
+    "Fail",
+    "N/A",
+    "N/C"
+  ],
+  "note_modifier": "See Note",
+  "see_note_format": "{base}({note})",
+  "header_fields": [
+    {
+      "key": "specimen_count",
+      "shared_key": "specimen_count",
+      "label": "测试样品数量 (Number of Tested Specimen)",
+      "type": "text",
+      "default": "1 piece of sample",
+      "template": "Number of Tested Specimen: {value}",
+      "optional": false
+    },
+    {
+      "key": "accuracy_class",
+      "shared_key": "accuracy_class",
+      "label": "精度等级 (Accuracy Class)",
+      "type": "select",
+      "options": [
+        "Class A",
+        "Class B",
+        "Class C"
+      ],
+      "default": "Class C",
+      "template": "Accuracy Class: {value}",
+      "optional": false
+    },
+    {
+      "key": "usage_class",
+      "shared_key": "usage_class",
+      "label": "使用等级 (Usage class)",
+      "type": "select",
+      "options": [
+        "Class H",
+        "Class S",
+        "Class I"
+      ],
+      "default": "Class H",
+      "template": "Usage class: {value}",
+      "optional": false
+    },
+    {
+      "key": "max_user_weight",
+      "shared_key": "max_user_weight",
+      "label": "最大使用者体重 (Maximum user’s weight)",
+      "type": "text",
+      "default": "200kg",
+      "template": "Maximum user’s weight specified by manufacturer: {value}",
+      "optional": false
+    },
+    {
+      "key": "max_training_load",
+      "shared_key": "max_training_load",
+      "label": "最大训练载荷 (Maximum training load，选填)",
+      "type": "text",
+      "default": "",
+      "template": "Maximum training load specified by manufacturer: {value}",
+      "optional": true
+    }
+  ],
+  "feature_switches": [
+    {
+      "key": "barbell_support_type",
+      "label": "杠铃架类型",
+      "type": "select",
+      "options": [
+        {
+          "value": "none",
+          "label": "无杠铃架（纯哑铃凳）"
+        },
+        {
+          "value": "fixed",
+          "label": "固定式杠铃架"
+        },
+        {
+          "value": "freestanding",
+          "label": "独立式杠铃架"
+        }
+      ],
+      "default": "none"
+    }
+  ],
+  "artwork_options": [
+    {
+      "key": "instruction",
+      "label": "说明书 (instruction)",
+      "en": "instruction"
+    },
+    {
+      "key": "marking",
+      "label": "标识 (marking)",
+      "en": "marking"
+    },
+    {
+      "key": "package",
+      "label": "包装 (package)",
+      "en": "package"
+    }
+  ],
+  "default_sample": {
+    "specimen_count": "1 piece of sample",
+    "accuracy_class": "Class C",
+    "usage_class": "Class H",
+    "max_user_weight": "200kg",
+    "max_training_load": "",
+    "artwork": {
+      "instruction": false,
+      "marking": false,
+      "package": false
+    },
+    "additional_notes": "",
+    "barbell_support_type": "none"
+  },
+  "linkage_rules": [
+    {
+      "id": "no_barbell",
+      "description": "无杠铃架（纯哑铃凳，仅测 5.6 载荷）",
+      "when": {
+        "field": "barbell_support_type",
+        "eq": "none"
+      },
+      "set": {
+        "5.2.1": "N/A",
+        "5.2.2": "N/A",
+        "5.2.3": "N/A",
+        "5.3": "N/A",
+        "5.4": "N/A",
+        "5.5": "N/A",
+        "5.7": "N/A"
+      }
+    },
+    {
+      "id": "fixed_barbell",
+      "description": "固定式杠铃架（豁免 5.3 独立式）",
+      "when": {
+        "field": "barbell_support_type",
+        "eq": "fixed"
+      },
+      "set": {
+        "5.3": "N/A"
+      }
+    },
+    {
+      "id": "freestanding_barbell",
+      "description": "独立式杠铃架（豁免 5.2.1~5.2.3 固定式）",
+      "when": {
+        "field": "barbell_support_type",
+        "eq": "freestanding"
+      },
+      "set": {
+        "5.2.1": "N/A",
+        "5.2.2": "N/A",
+        "5.2.3": "N/A"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_index": 1,
+      "row_type": "group",
+      "clause": "",
+      "description": "5 Safety Requirements",
+      "cn_hint": "",
+      "group": "5 Safety Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 2,
+      "row_type": "readonly",
+      "clause": "5.1",
+      "description": "General",
+      "cn_hint": "通用安全总则 (只读合并行)",
+      "group": "5 Safety Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 3,
+      "row_type": "clause",
+      "clause": "5.2.1",
+      "description": "Benches With Fixed Barbell Supports, Stability Of The Barbell",
+      "cn_hint": "固定杠铃架：杠铃防倾覆稳定性",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 4,
+      "row_type": "clause",
+      "clause": "5.2.2",
+      "description": "Benches With Fixed Barbell Supports, Lateral Stability Of Benches With Fixed Barbell Supports",
+      "cn_hint": "固定杠铃架：横向稳定性",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 5,
+      "row_type": "clause",
+      "clause": "5.2.3",
+      "description": "Benches With Fixed Barbell Supports, Longitudinal Stability Of Benches With Fixed Barbell Supports",
+      "cn_hint": "固定杠铃架：纵向稳定性",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 6,
+      "row_type": "clause",
+      "clause": "5.3",
+      "description": "FreeStanding Barbell Supports",
+      "cn_hint": "独立式杠铃架地面固定装置",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 7,
+      "row_type": "clause",
+      "clause": "5.4",
+      "description": "Dimensions Of The Barbell Support",
+      "cn_hint": "杠铃架尺寸 (前高 20~40mm，后高 ≥80mm)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 8,
+      "row_type": "clause",
+      "clause": "5.5",
+      "description": "Barbell Support Strength And Stability",
+      "cn_hint": "杠铃架强度与非对称冲击稳定性",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 9,
+      "row_type": "clause",
+      "clause": "5.6",
+      "description": "Loading",
+      "cn_hint": "训练凳静载荷测试 (符合 ISO 20957-1)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 10,
+      "row_type": "clause",
+      "clause": "5.7",
+      "description": "Barbell Support",
+      "cn_hint": "杠铃支撑取放可达性",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    }
+  ],
+  "artwork_plural_verb": true
+}

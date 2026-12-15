@@ -182,7 +182,10 @@ def _format_others_sentence(others: dict[str, Any]) -> str:
 
 
 def build_sample_description_lines(sample: dict[str, Any], schema: dict[str, Any] | None = None) -> list[str]:
-    """Assemble exact English paragraphs under `Details of Sample Description:`."""
+    """Assemble header/description lines for either `cfr_1512` or `generic` schemas."""
+    if schema and schema.get("engine_mode") == "generic":
+        return build_generic_header_lines(sample, schema)
+
     lines: list[str] = []
 
     # 1. Maximum saddle height
@@ -253,17 +256,33 @@ def build_sample_description_lines(sample: dict[str, Any], schema: dict[str, Any
     return lines
 
 
-def format_clause_result(entry: Any, default: str = "", note_count: int = 1) -> str:
-    """Format a clause rating + independent `see_note` modifier (+ optional `note_ref`) into report text.
+def build_generic_header_lines(sample: dict[str, Any], schema: dict[str, Any]) -> list[str]:
+    """Assemble declarative header parameter lines (e.g. EN ISO 20957 a)~e)) from schema."""
+    lines: list[str] = []
+    for field in schema.get("header_fields") or []:
+        key = field["key"]
+        raw = sample.get(key)
+        val = str(raw if raw is not None else field.get("default", "")).strip()
+        if not val and field.get("optional"):
+            continue
+        if not val:
+            continue
+        tmpl = field.get("template") or f"{field.get('label', key)}: {{value}}"
+        lines.append(tmpl.replace("{value}", val))
 
-    Examples (single note or note_count <= 1):
-      {"result": "Pass", "see_note": True}               -> "Pass (See Note)"
-      {"result": "",     "see_note": True}               -> "See Note"
-    Examples (multiple notes, note_count >= 2):
-      {"result": "",     "see_note": True, "note_ref": 1} -> "See Note 1"
-      {"result": "Pass", "see_note": True, "note_ref": 2} -> "Pass (See Note 2)"
-      {"result": "Fail", "see_note": True, "note_ref": 2} -> "Fail (See Note 2)"
-    """
+    footer = (schema.get("header_footer_line") or "").strip()
+    if footer:
+        lines.append(footer)
+    return lines
+
+
+def format_clause_result(
+    entry: Any,
+    default: str = "",
+    note_count: int = 1,
+    see_note_format: str = "{base} ({note})",
+) -> str:
+    """Format a clause rating + independent `see_note` modifier (+ optional `note_ref`) into report text."""
     if isinstance(entry, dict):
         base = str(entry.get("result") or "").strip()
         see_note = bool(entry.get("see_note", False))
@@ -283,7 +302,7 @@ def format_clause_result(entry: Any, default: str = "", note_count: int = 1) -> 
             note_label = f"See Note {ref_num}"
 
         if base and see_note:
-            return f"{base} ({note_label})"
+            return see_note_format.format(base=base, note=note_label)
         if see_note:
             return note_label
         if base:
@@ -295,7 +314,7 @@ def format_clause_result(entry: Any, default: str = "", note_count: int = 1) -> 
     return default
 
 
-def build_note_items(sample: dict[str, Any]) -> list[dict[str, Any]]:
+def build_note_items(sample: dict[str, Any], schema: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Return structured Note items (1, 2, 3...) for preview, UI picker, and Word export."""
     items: list[dict[str, Any]] = []
 
@@ -325,21 +344,27 @@ def build_note_items(sample: dict[str, Any]) -> list[dict[str, Any]]:
         })
 
     artwork = sample.get("artwork")
+    art_options = (schema or {}).get("artwork_options")
+    art_items: list[str] = []
     if isinstance(artwork, dict):
-        art_items: list[str] = []
-        if artwork.get("instructions"):
-            art_items.append("instructions")
-        if artwork.get("labels"):
-            art_items.append("labels")
-        if artwork.get("package"):
-            art_items.append("package")
+        if art_options:
+            for opt in art_options:
+                if artwork.get(opt["key"]):
+                    art_items.append(opt.get("en") or opt["key"])
+        else:
+            if artwork.get("instructions"):
+                art_items.append("instructions")
+            if artwork.get("labels"):
+                art_items.append("labels")
+            if artwork.get("package"):
+                art_items.append("package")
     elif sample.get("artwork_only"):
         art_items = ["instructions", "labels", "package"]
-    else:
-        art_items = []
 
     if art_items:
-        art_text = f"Only artwork of {_join_natural(art_items)} was provided."
+        use_plural = bool((schema or {}).get("artwork_plural_verb", False))
+        verb = "were" if (use_plural and len(art_items) >= 2) else "was"
+        art_text = f"Only artwork of {_join_natural(art_items)} {verb} provided."
         items.append({
             "index": len(items) + 1,
             "kind": "artwork",
@@ -363,13 +388,13 @@ def build_note_items(sample: dict[str, Any]) -> list[dict[str, Any]]:
     return items
 
 
-def build_note_paragraphs(sample: dict[str, Any]) -> list[str]:
+def build_note_paragraphs(sample: dict[str, Any], schema: dict[str, Any] | None = None) -> list[str]:
     """Build exact bottom Note paragraphs.
 
     - 1 item:  `Note: <line1>`, `<line2...>`
     - 2+ items: `Note:`, `1.\t<line1>`, `<line2...>`, `2.\t<line1>`, ...
     """
-    items = build_note_items(sample)
+    items = build_note_items(sample, schema=schema)
     if not items:
         return []
 
@@ -411,6 +436,11 @@ def _compute_flags(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str, 
     others = sample.get("others") or {}
     has_wheel_qr = bool(others.get("qr_front") or others.get("qr_rear"))
     valid_reports = [r for r in (sample.get("reflector_reports") or []) if str(r.get("report_no") or "").strip()]
+    artwork = sample.get("artwork")
+    has_any_artwork = bool(
+        (isinstance(artwork, dict) and any(artwork.values()))
+        or sample.get("artwork_only")
+    )
 
     return {
         "has_handbrake": has_handbrake,
@@ -419,6 +449,7 @@ def _compute_flags(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str, 
         "has_combo_brake": has_handbrake and has_footbrake,
         "has_wheel_qr": has_wheel_qr,
         "has_reflector_reports": len(valid_reports) > 0,
+        "has_any_artwork": has_any_artwork,
     }
 
 
@@ -493,6 +524,11 @@ def evaluate_linkage(sample: dict[str, Any], schema: dict[str, Any]) -> dict[str
                             "auto": True,
                             "linked": True,
                         }
+            for clause, flag in (rule.get("set_see_note") or {}).items():
+                if clause in results:
+                    results[clause]["see_note"] = bool(flag)
+                    results[clause]["linked"] = True
+                    results[clause]["reason"] = reason
 
     return results
 

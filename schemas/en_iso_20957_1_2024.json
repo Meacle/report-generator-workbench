@@ -1,0 +1,583 @@
+{
+  "schema_id": "en_iso_20957_1_2024",
+  "code": "EN ISO 20957-1:2024",
+  "short_code": "20957-1",
+  "name": "EN ISO 20957-1:2024 (健身器材通用安全)",
+  "full_title": "Stationary Training Equipment. Part 1: General Safety Requirements And Test Methods (EN ISO 20957-1:2024)",
+  "engine_mode": "generic",
+  "header_position": "after_title",
+  "header_footer_line": "Test details shown as following table:",
+  "region": "EN / ISO",
+  "category": "Stationary Training Equipment",
+  "default_section_no": "1",
+  "master_template": "templates/en_iso_20957_1_2024_master.docx",
+  "filename_prefix": "20957-1_TestResults",
+  "builtin": true,
+  "ratings": [
+    "Pass",
+    "Fail",
+    "N/A",
+    "N/C"
+  ],
+  "note_modifier": "See Note",
+  "see_note_format": "{base}({note})",
+  "header_fields": [
+    {
+      "key": "specimen_count",
+      "shared_key": "specimen_count",
+      "label": "测试样品数量 (Number of Tested Specimen)",
+      "type": "text",
+      "default": "1 piece of sample",
+      "template": "Number of Tested Specimen: {value}",
+      "optional": false
+    },
+    {
+      "key": "accuracy_class",
+      "shared_key": "accuracy_class",
+      "label": "精度等级 (Accuracy Class)",
+      "type": "select",
+      "options": [
+        "Class A",
+        "Class B",
+        "Class C"
+      ],
+      "default": "Class C",
+      "template": "Accuracy Class: {value}",
+      "optional": false
+    },
+    {
+      "key": "usage_class",
+      "shared_key": "usage_class",
+      "label": "使用等级 (Usage class)",
+      "type": "select",
+      "options": [
+        "Class H",
+        "Class S",
+        "Class I"
+      ],
+      "default": "Class H",
+      "template": "Usage class: {value}",
+      "optional": false
+    },
+    {
+      "key": "max_user_weight",
+      "shared_key": "max_user_weight",
+      "label": "最大使用者体重 (Maximum user’s weight)",
+      "type": "text",
+      "default": "200kg",
+      "template": "Maximum user’s weight specified by manufacturer: {value}",
+      "optional": false
+    },
+    {
+      "key": "max_training_load",
+      "shared_key": "max_training_load",
+      "label": "最大训练载荷 (Maximum training load，选填)",
+      "type": "text",
+      "default": "",
+      "template": "Maximum training load specified by manufacturer: {value}",
+      "optional": true
+    }
+  ],
+  "feature_switches": [
+    {
+      "key": "has_weights_resistance",
+      "label": "含配重/弹力绳/弹簧 (5.3.5)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_entrapment_risk",
+      "label": "存在受困风险结构 (5.4)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_ropes_belts_chains",
+      "label": "含绳索/皮带/链条 (5.6.1~3)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_pull_in_points",
+      "label": "含滑轮/齿轮卷入点 (5.7.1~3)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_handgrips",
+      "label": "含握把组件 (5.8.1~3)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_endurance_test",
+      "label": "需做耐久测试 (5.9)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_isometric_test",
+      "label": "需做等长测试 (5.10)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_heart_rate",
+      "label": "含心率监测系统 (5.11 / 5.17.2)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "has_electrical",
+      "label": "含电气部件 (5.12)",
+      "type": "bool",
+      "default": false
+    }
+  ],
+  "artwork_options": [
+    {
+      "key": "instruction",
+      "label": "说明书 (instruction)",
+      "en": "instruction"
+    },
+    {
+      "key": "marking",
+      "label": "标识 (marking)",
+      "en": "marking"
+    },
+    {
+      "key": "package",
+      "label": "包装 (package)",
+      "en": "package"
+    }
+  ],
+  "default_sample": {
+    "specimen_count": "1 piece of sample",
+    "accuracy_class": "Class C",
+    "usage_class": "Class H",
+    "max_user_weight": "200kg",
+    "max_training_load": "",
+    "artwork": {
+      "instruction": true,
+      "marking": true,
+      "package": false
+    },
+    "additional_notes": "",
+    "has_weights_resistance": false,
+    "has_entrapment_risk": false,
+    "has_ropes_belts_chains": false,
+    "has_pull_in_points": false,
+    "has_handgrips": false,
+    "has_endurance_test": false,
+    "has_isometric_test": false,
+    "has_heart_rate": false,
+    "has_electrical": false
+  },
+  "linkage_rules": [
+    {
+      "id": "no_weights",
+      "description": "无配重/弹性阻力部件",
+      "when": {
+        "field": "has_weights_resistance",
+        "eq": false
+      },
+      "set": {
+        "5.3.5": "N/A"
+      }
+    },
+    {
+      "id": "no_entrapment",
+      "description": "无使用者受困结构",
+      "when": {
+        "field": "has_entrapment_risk",
+        "eq": false
+      },
+      "set": {
+        "5.4": "N/A"
+      }
+    },
+    {
+      "id": "no_ropes",
+      "description": "无绳索/皮带/链条",
+      "when": {
+        "field": "has_ropes_belts_chains",
+        "eq": false
+      },
+      "set": {
+        "5.6.1": "N/A",
+        "5.6.2": "N/A",
+        "5.6.3": "N/A"
+      }
+    },
+    {
+      "id": "no_pullin",
+      "description": "无滑轮/齿轮卷入点",
+      "when": {
+        "field": "has_pull_in_points",
+        "eq": false
+      },
+      "set": {
+        "5.7.1": "N/A",
+        "5.7.2": "N/A",
+        "5.7.3": "N/A"
+      }
+    },
+    {
+      "id": "no_grips",
+      "description": "无握把组件",
+      "when": {
+        "field": "has_handgrips",
+        "eq": false
+      },
+      "set": {
+        "5.8.1": "N/A",
+        "5.8.2": "N/A",
+        "5.8.3": "N/A"
+      }
+    },
+    {
+      "id": "no_endurance",
+      "description": "无需耐久测试",
+      "when": {
+        "field": "has_endurance_test",
+        "eq": false
+      },
+      "set": {
+        "5.9": "N/A"
+      }
+    },
+    {
+      "id": "no_isometric",
+      "description": "无等长测试功能",
+      "when": {
+        "field": "has_isometric_test",
+        "eq": false
+      },
+      "set": {
+        "5.10": "N/A"
+      }
+    },
+    {
+      "id": "no_heart_rate",
+      "description": "无心率监测系统",
+      "when": {
+        "field": "has_heart_rate",
+        "eq": false
+      },
+      "set": {
+        "5.11.1": "N/A",
+        "5.11.2": "N/A",
+        "5.17.2": "N/A"
+      }
+    },
+    {
+      "id": "class_h_no_5172",
+      "description": "Class H 豁免 5.17.2 附加标识",
+      "when": {
+        "field": "usage_class",
+        "eq": "Class H"
+      },
+      "set": {
+        "5.17.2": "N/A"
+      }
+    },
+    {
+      "id": "no_electrical",
+      "description": "无电气部件",
+      "when": {
+        "field": "has_electrical",
+        "eq": false
+      },
+      "set": {
+        "5.12": "N/A"
+      }
+    },
+    {
+      "id": "artwork_see_note",
+      "description": "仅提供说明书/标识图稿 (自动叠加 See Note)",
+      "when": {
+        "computed": "has_any_artwork",
+        "eq": true
+      },
+      "set_see_note": {
+        "5.14": true,
+        "5.15": true,
+        "5.16": true,
+        "5.17.1": true
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_index": 1,
+      "row_type": "group",
+      "clause": "",
+      "description": "5 Safety Requirements",
+      "cn_hint": "",
+      "group": "5 Safety Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 2,
+      "row_type": "readonly",
+      "clause": "5.1",
+      "description": "General",
+      "cn_hint": "通用安全总则 (只读合并行)",
+      "group": "5 Safety Requirements",
+      "default_result": ""
+    },
+    {
+      "row_index": 3,
+      "row_type": "clause",
+      "clause": "5.2",
+      "description": "Stability Of Equipment",
+      "cn_hint": "设备稳定性 (10° 倾斜面训练/折叠/存放)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 4,
+      "row_type": "clause",
+      "clause": "5.3.1",
+      "description": "External Construction, General",
+      "cn_hint": "外部结构：无毛刺",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 5,
+      "row_type": "clause",
+      "clause": "5.3.2",
+      "description": "External Construction, Edges And Corners",
+      "cn_hint": "边角圆角 (r ≥ 2.5mm)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 6,
+      "row_type": "clause",
+      "clause": "5.3.3",
+      "description": "External Construction, Tube Ends",
+      "cn_hint": "管端封闭 (堵头拉力 ≥ 20N)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 7,
+      "row_type": "clause",
+      "clause": "5.3.4",
+      "description": "External Construction, Squeeze And Shear Points",
+      "cn_hint": "挤压与剪切点间隙 (≥ 60mm / 25mm)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 8,
+      "row_type": "clause",
+      "clause": "5.3.5",
+      "description": "External Construction, Weights And Resistant Means",
+      "cn_hint": "配重与弹性阻力部件 (弹力绳/弹簧/配重块)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 9,
+      "row_type": "clause",
+      "clause": "5.4",
+      "description": "Entrapment Of The User",
+      "cn_hint": "使用者受困与逃生",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 10,
+      "row_type": "clause",
+      "clause": "5.5",
+      "description": "Adjustment Components And Locking Mechanisms",
+      "cn_hint": "调节部件与锁紧机构",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 11,
+      "row_type": "clause",
+      "clause": "5.6.1",
+      "description": "Ropes, Belts, Chains And Attachment Components, General",
+      "cn_hint": "绳索、皮带、链条及连接件 (6倍拉断力)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 12,
+      "row_type": "clause",
+      "clause": "5.6.2",
+      "description": "Ropes, Belts, Chains And Attachment Components, Ropes And Belts",
+      "cn_hint": "绳索与皮带端头固定",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 13,
+      "row_type": "clause",
+      "clause": "5.6.3",
+      "description": "Ropes, Belts, Chains And Attachment Components, Rope And Belt Guides",
+      "cn_hint": "绳索与皮带防脱槽导向",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 14,
+      "row_type": "clause",
+      "clause": "5.7.1",
+      "description": "Pull-In Points, General",
+      "cn_hint": "卷入点通用要求 (测试指)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 15,
+      "row_type": "clause",
+      "clause": "5.7.2",
+      "description": "Pull-In Points, Pulleys",
+      "cn_hint": "滑轮卷入点防护 (≤1800mm)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 16,
+      "row_type": "clause",
+      "clause": "5.7.3",
+      "description": "Pull-In Points, Chains, Gears And Sprockets",
+      "cn_hint": "链条、齿轮与链轮防护",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 17,
+      "row_type": "clause",
+      "clause": "5.8.1",
+      "description": "Hand Grips, Integral Handgrips",
+      "cn_hint": "一体式握把防滑",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 18,
+      "row_type": "clause",
+      "clause": "5.8.2",
+      "description": "Hand Grips, Applied Handgrips",
+      "cn_hint": "装配式握把防脱 (≥70N / 1min)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 19,
+      "row_type": "clause",
+      "clause": "5.8.3",
+      "description": "Hand Grips, Rotating Handgrips",
+      "cn_hint": "旋转握把防滑固定",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 20,
+      "row_type": "clause",
+      "clause": "5.9",
+      "description": "Endurance Test",
+      "cn_hint": "耐久测试 (Class H 12,000次 / S 100,000次)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 21,
+      "row_type": "clause",
+      "clause": "5.10",
+      "description": "Isometric Test Requirements",
+      "cn_hint": "等长测试精度 (±10%)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 22,
+      "row_type": "clause",
+      "clause": "5.11.1",
+      "description": "Heart Rate Measurement System, Indication",
+      "cn_hint": "心率监测系统视觉指示",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 23,
+      "row_type": "clause",
+      "clause": "5.11.2",
+      "description": "Heart Rate Measurement System, Heart Rate Control Mode",
+      "cn_hint": "心率控制模式信号丢失保护",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 24,
+      "row_type": "clause",
+      "clause": "5.12",
+      "description": "Electrical Safety",
+      "cn_hint": "电气安全 (IEC 60335-1)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 25,
+      "row_type": "clause",
+      "clause": "5.13",
+      "description": "Loading",
+      "cn_hint": "静载荷测试 (Ftest = 2.5×(Wp + 1.5Fa))",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 26,
+      "row_type": "clause",
+      "clause": "5.14",
+      "description": "Care And Maintenance",
+      "cn_hint": "维护与保养说明",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 27,
+      "row_type": "clause",
+      "clause": "5.15",
+      "description": "Assembly Instructions",
+      "cn_hint": "组装说明书",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 28,
+      "row_type": "clause",
+      "clause": "5.16",
+      "description": "General Instructions For Use",
+      "cn_hint": "通用使用说明书",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 29,
+      "row_type": "clause",
+      "clause": "5.17.1",
+      "description": "Marking, Permanent Marking",
+      "cn_hint": "永久性产品标识",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    },
+    {
+      "row_index": 30,
+      "row_type": "clause",
+      "clause": "5.17.2",
+      "description": "Marking, Additional Marking",
+      "cn_hint": "附加标识 (S/I 级心率警告)",
+      "group": "5 Safety Requirements",
+      "default_result": "Pass"
+    }
+  ],
+  "artwork_plural_verb": true
+}
